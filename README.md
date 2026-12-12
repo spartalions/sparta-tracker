@@ -67,6 +67,23 @@ Wenn wir die App ändern, bekommst du von mir neue Dateien, meistens nur `index.
 2. **`config.js` nie überschreiben**, sonst sind deine Zugangsdaten weg.
 3. Nach 1–2 Minuten die App einmal schließen und mit Internet neu öffnen. Dann ist die neue Version da.
 
+## Übungen tauschen und Rad eintragen
+
+- **Einheit wählen:** Die App schlägt die nächste Einheit in deiner Reihe vor (Oberkörper A → Unterkörper A → Ganzkörper → Oberkörper B → Unterkörper B), egal an welchem Wochentag du angefangen hast. Unter **Heute** oder **Training** kannst du jede andere wählen.
+- **Übung tauschen:** Im Reiter **Training** neben jeder Übung auf **Tauschen** tippen und wählen, was du stattdessen gemacht hast, zum Beispiel Beinpresse statt Bulgarian Split Squat. Die Werte zählen dann für die Ersatzübung und nicht für das Original. So steht Latzug nicht mehr als Klimmzug in deinen Zielen. Fehlt eine Übung in der Liste, kannst du sie unter **Andere Übung eingeben …** selbst benennen.
+- **Alte Einträge korrigieren:** Datum im Reiter **Training** auf den Tag stellen, **Tauschen** wählen, speichern. Die eingetragenen Sätze wandern mit.
+- **Rad:** Unter jeder Einheit Dauer und Widerstandsstufe eintragen. Den Verlauf siehst du unter **Verlauf → Rad**.
+
+## Apple Watch verbinden
+
+Web-Apps dürfen nicht direkt in Apple Health lesen. Ein Kurzbefehl auf dem iPhone holt deshalb Schritte, Puls, Ruhepuls, Trainingsminuten und aktive Kalorien und öffnet damit die App. Die genaue Anleitung und den fertigen Link findest du in der App unter **Ziele → Apple Watch**.
+
+Datenschutz:
+
+- Die Werte landen nur in deinem Firebase-Konto. Die Regel aus `firestore.rules` lässt nur dein angemeldetes Konto lesen und schreiben.
+- GitHub bekommt die Werte nie zu sehen: Sie stehen im Link hinter dem `#`, und dieser Teil wird nicht an den Server geschickt. Die App entfernt sie danach sofort aus der Adresszeile.
+- Unter **Ziele → Apple Watch** kannst du alle übernommenen Werte auf einmal löschen.
+
 ## Wenn etwas nicht klappt
 
 | Meldung in der App | Lösung |
