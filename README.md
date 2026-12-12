@@ -1,0 +1,79 @@
+# Spartaner-Tracker als App auf Handy und PC
+
+Diese Anleitung macht aus dem Tracker eine echte App auf deinem Startbildschirm. Sie funktioniert auch offline, und Handy und PC gleichen ihre Daten automatisch ab. Beides ist kostenlos: GitHub Pages stellt die App ins Netz, Firebase von Google speichert deine Daten. Du brauchst etwa 20–30 Minuten, am besten am PC.
+
+## Was in diesem Paket ist
+
+| Datei | Wozu |
+| --- | --- |
+| `index.html` | Die App selbst |
+| `config.js` | Deine Firebase-Zugangsdaten, trägst du in Schritt 3 ein |
+| `sw.js` | Macht die App offline nutzbar |
+| `manifest.webmanifest` und Ordner `icons` | Name und Symbol der App auf dem Startbildschirm |
+| `firestore.rules` | Regel, dass nur du deine Daten lesen und schreiben kannst |
+
+## Schritt 1: App bei GitHub ins Netz stellen
+
+1. Auf [github.com](https://github.com) ein kostenloses Konto anlegen, falls du noch keins hast.
+2. Oben rechts auf **+** und dann **New repository** klicken.
+3. Name: `spartaner-tracker`, Sichtbarkeit **Public**, sonst nichts ankreuzen. Dann **Create repository**.
+4. Auf der nächsten Seite auf **uploading an existing file** klicken.
+5. Die ZIP-Datei entpacken, den Ordner öffnen und **seinen Inhalt** in das Fenster ziehen, also alle Dateien **inklusive des Ordners `icons`**, nicht den äußeren Ordner selbst. Dann unten **Commit changes**.
+6. Im Repository oben auf **Settings**, links auf **Pages**.
+7. Unter „Build and deployment“: Source **Deploy from a branch**, Branch **main** und **/ (root)**, dann **Save**.
+8. Nach 1–2 Minuten erscheint oben die Adresse deiner App: `https://DEINNAME.github.io/spartaner-tracker/`. Diese Adresse brauchst du gleich.
+
+Die App läuft jetzt schon, speichert aber nur auf dem jeweiligen Gerät. Für den Abgleich zwischen Handy und PC folgt Schritt 2.
+
+Hinweis: Der Code ist öffentlich sichtbar, deine Daten nicht. Die liegen geschützt in deinem Firebase-Konto.
+
+## Schritt 2: Firebase einrichten (Datenspeicher)
+
+1. [console.firebase.google.com](https://console.firebase.google.com) öffnen und mit deinem Google-Konto anmelden.
+2. **Projekt erstellen**, Name zum Beispiel `spartaner-tracker`. Google Analytics brauchst du nicht, das kannst du ausschalten.
+3. **Anmeldung aktivieren:** Links **Build → Authentication → Jetzt starten**. Unter **Anmeldemethode** die Option **E-Mail-Adresse/Passwort** aktivieren und speichern.
+4. **Datenbank anlegen:** Links **Build → Firestore Database → Datenbank erstellen**. Standort **europe-west3 (Frankfurt)** wählen, dann **Im Produktionsmodus starten**.
+5. **Schutzregel eintragen:** In Firestore oben auf den Reiter **Regeln**. Den gesamten Inhalt der Datei `firestore.rules` dort einfügen, das Vorhandene ersetzen, dann **Veröffentlichen**.
+6. **Deine Adresse freigeben:** In **Authentication → Einstellungen → Autorisierte Domains** auf **Domain hinzufügen** klicken und `DEINNAME.github.io` eintragen.
+7. **Zugangsdaten holen:** Links oben auf das Zahnrad → **Projekteinstellungen**. Unten bei „Meine Apps“ auf das Web-Symbol **</>** klicken, einen Namen eingeben und **App registrieren**. Es erscheint ein Block `const firebaseConfig = { ... }`. Den Inhalt zwischen den geschweiften Klammern brauchst du gleich.
+
+Der kostenlose Spark-Tarif reicht für dich locker. Es wird keine Kreditkarte benötigt.
+
+## Schritt 3: Zugangsdaten in die App eintragen
+
+1. In deinem GitHub-Repository auf `config.js` klicken, dann oben rechts auf den **Stift** (Bearbeiten).
+2. Alles zwischen `{` und `}` durch deinen Block aus Firebase ersetzen. Es sind sechs Zeilen: apiKey, authDomain, projectId, storageBucket, messagingSenderId und appId.
+3. **Commit changes** klicken. Nach 1–2 Minuten ist die Änderung online.
+
+## Schritt 4: Konto anlegen und Daten übernehmen
+
+1. Die App-Adresse im Browser öffnen, Reiter **Ziele → Konto und Synchronisierung**.
+2. E-Mail und ein Passwort (mindestens 6 Zeichen) eingeben und **Konto erstellen** drücken. Auf allen weiteren Geräten meldest du dich mit denselben Daten über **Anmelden** an.
+3. **Daten aus der Claude-Version übernehmen:** In der Claude-Version unter **Ziele → Sicherung kopieren** drücken. In der neuen App unter **Ziele** den Text ins Sicherungsfeld einfügen und **Sicherung einfügen** drücken.
+
+## Schritt 5: Als App installieren
+
+- **iPhone:** Adresse in **Safari** öffnen → Teilen-Symbol → **Zum Home-Bildschirm**.
+- **Android:** Adresse in **Chrome** öffnen → Menü (drei Punkte) → **App installieren**.
+- **PC:** Adresse in **Chrome oder Edge** öffnen → Installieren-Symbol rechts in der Adressleiste.
+
+Danach startet die App wie jede andere über ihr Symbol, mit rotem Spartaner-Schild. Ohne Internet funktioniert sie weiter. Deine Einträge werden übertragen, sobald du wieder Netz hast.
+
+## Updates
+
+Wenn wir die App ändern, bekommst du von mir neue Dateien, meistens nur `index.html`.
+
+1. Im Repository **Add file → Upload files**, die neuen Dateien hineinziehen, **Commit changes**.
+2. **`config.js` nie überschreiben**, sonst sind deine Zugangsdaten weg.
+3. Nach 1–2 Minuten die App einmal schließen und mit Internet neu öffnen. Dann ist die neue Version da.
+
+## Wenn etwas nicht klappt
+
+| Meldung in der App | Lösung |
+| --- | --- |
+| „Firebase einrichten (siehe Anleitung)“ | `config.js` ist noch nicht ausgefüllt oder noch nicht online |
+| „E-Mail und Passwort sind in Firebase noch nicht aktiviert“ | Schritt 2.3 nachholen |
+| „Sync-Fehler: permission-denied“ | Schutzregel aus Schritt 2.5 fehlt oder wurde nicht veröffentlicht |
+| App zeigt alte Version | App schließen, mit Internet neu öffnen, notfalls kurz warten |
+
+Sicherheitshalber kannst du ab und zu unter **Ziele → Sicherung kopieren** eine Kopie deiner Daten machen und zum Beispiel in einer Notiz ablegen.
