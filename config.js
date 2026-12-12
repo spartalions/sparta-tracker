@@ -1,13 +1,11 @@
 // Firebase-Zugangsdaten für die Synchronisierung zwischen Handy und PC.
-// So geht's: Firebase-Konsole → Projekteinstellungen → Meine Apps → Web-App → firebaseConfig.
-// Ersetze unten alles zwischen den geschweiften Klammern { } durch deine Werte.
 // Diese Werte sind nicht geheim: deine Daten schützt die Regel in firestore.rules.
 // WICHTIG: Bei späteren Updates diese Datei NICHT überschreiben.
 window.FIREBASE_CONFIG = {
-  apiKey: "HIER_EINTRAGEN",
-  authDomain: "HIER_EINTRAGEN",
-  projectId: "HIER_EINTRAGEN",
-  storageBucket: "HIER_EINTRAGEN",
-  messagingSenderId: "HIER_EINTRAGEN",
-  appId: "HIER_EINTRAGEN"
+  apiKey: "AIzaSyA1dyALEVKo0rinB2XG4rTJTHAyDdm-kFI",
+  authDomain: "sparta-tracker.firebaseapp.com",
+  projectId: "sparta-tracker",
+  storageBucket: "sparta-tracker.firebasestorage.app",
+  messagingSenderId: "438683656866",
+  appId: "1:438683656866:web:8637e549b5bbe11b746dfb"
 };
