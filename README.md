@@ -71,11 +71,11 @@ Wenn wir die App ändern, bekommst du von mir neue Dateien, meistens nur `index.
 
 - **Start:** dein Rang mit Ruhm und Spruch des Tages (im Wechsel ein überlieferter Spruch und einer aus deinen eigenen Daten), die wichtigsten Kennzahlen, die **Tages- und Wochen-Challenge**, die heutige Einheit und der Tagesbefehl mit allen Pflichten zum Abhaken. Mit ‹ › kannst du Vortage nachtragen.
 - **Challenges und Ruhm:** Jeden Tag eine Challenge aus Kraft, Ausdauer, Ernährung, Erholung oder Disziplin, auf allen Geräten dieselbe, einmal am Tag neu würfelbar. Wo die App Daten hat (Liegestütze, Hunderunde, Rad, Schritte), hakt sie selbst ab. Dazu eine Wochen-Challenge. Ruhm gibt es für Challenges, Serien und Kraftrekorde; er ist reiner Bonus, zählt nicht für den Rang, und Auslassen kostet nichts. Titel und Trophäen stehen unter **Rang**.
-- **Training:** Einheit eintragen, Übungen tauschen, Rad. Der **Pausentimer** startet, sobald du die Wiederholungen eines Satzes einträgst, oder per ⏱ unter jeder Übung.
+- **Training:** Einheit eintragen, Übungen tauschen, Rad. Mit **+ Übung hinzufügen** kommt am Ende eine freiwillige Zusatzübung dazu, aus dem Katalog oder selbst benannt mit Muskelgruppe; sie zählt für Rekorde, Wochenbericht und Diagramme. Der **Pausentimer** startet kurz nachdem du die Wiederholungen eines Satzes einträgst, oder per ⏱ unter jeder Übung.
 - **Messen:** Gewicht und Umfänge (Taille, Hals, Brust, Oberarm) mit Mess-Anleitung.
 - **Fortschritt:** Trendgewicht und Tempo im Vergleich zum Plan, Prognose für 85 kg (ab 2 Wochen Daten), geschätztes Körperfett mit Fett- und fettfreier Masse, Taille zu Körpergröße, Rekordwand mit Bestwerten je Übung, alle Diagramme und der **Wochenbericht** mit Fokus für die neue Woche. Montags erscheint der Bericht der Vorwoche auch auf Start, bis du ihn als gelesen markierst.
 - **Körperfett:** geschätzt aus Taille, Hals und Größe (US-Navy-Formel), etwa ±3–4 Prozentpunkte genau. Darum Taille und Hals immer gleich messen; der Verlauf zählt mehr als der einzelne Wert.
-- **Rang:** Rang, Prüfung, Feldzug, Wappen, Etappen, Meilensteine, Chronik und Regeln.
+- **Rang:** Rang, Ruhm, Trophäen, Prüfung, Feldzug, Wappen, Etappen, Meilensteine, Chronik und Regeln. Trophäen und Meilensteine sind Abzeichen in Bronze, Silber, Gold und Legendär; gesperrte zeigen, wie weit du noch bist. Jede Beförderung, Trophäe und jeder Meilenstein wird mit einem eigenen Moment gefeiert.
 - **Zahnrad oben rechts:** Konto, Pausentimer, Apple Watch, Datensicherung und App-Version.
 
 ## Übungen tauschen und Rad eintragen
