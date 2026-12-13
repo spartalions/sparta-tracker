@@ -7,6 +7,7 @@ Diese Anleitung macht aus dem Tracker eine echte App auf deinem Startbildschirm.
 | Datei | Wozu |
 | --- | --- |
 | `index.html` | Die App selbst |
+| `foods.js` | Lebensmittel-Datenbank (Nährwerte pro 100 g) und persische Standardrezepte |
 | `config.js` | Deine Firebase-Zugangsdaten, trägst du in Schritt 3 ein |
 | `sw.js` | Macht die App offline nutzbar |
 | `manifest.webmanifest` und Ordner `icons` | Name und Symbol der App auf dem Startbildschirm |
@@ -61,7 +62,7 @@ Danach startet die App wie jede andere über ihr Symbol, mit rotem Spartaner-Sch
 
 ## Updates
 
-Wenn wir die App ändern, bekommst du von mir neue Dateien, meistens nur `index.html`.
+Wenn wir die App ändern, bekommst du von mir neue Dateien, meistens `index.html`, manchmal auch `foods.js` oder `sw.js`.
 
 1. Im Repository **Add file → Upload files**, die neuen Dateien hineinziehen, **Commit changes**.
 2. **`config.js` nie überschreiben**, sonst sind deine Zugangsdaten weg.
@@ -71,12 +72,13 @@ Wenn wir die App ändern, bekommst du von mir neue Dateien, meistens nur `index.
 
 - **Start:** dein Rang mit Ruhm und Spruch des Tages (im Wechsel ein überlieferter Spruch und einer aus deinen eigenen Daten), die wichtigsten Kennzahlen, die **Tages- und Wochen-Challenge**, die heutige Einheit und der Tagesbefehl mit allen Pflichten zum Abhaken. Mit ‹ › kannst du Vortage nachtragen.
 - **Challenges und Ruhm:** Jeden Tag eine Challenge aus Kraft, Ausdauer, Ernährung, Erholung oder Disziplin, auf allen Geräten dieselbe, einmal am Tag neu würfelbar. Wo die App Daten hat (Liegestütze, Hunderunde, Rad, Schritte), hakt sie selbst ab. Dazu eine Wochen-Challenge. Ruhm gibt es für Challenges, Serien und Kraftrekorde; er ist reiner Bonus, zählt nicht für den Rang, und Auslassen kostet nichts. Titel und Trophäen stehen unter **Rang**.
+- **Essen:** Tagesbudget, Mahlzeiten eintragen, Küche-zu-Stempel, Auswertung der letzten 7 Tage, eigene Lebensmittel und Rezepte. Details unten unter **Essen und Kalorien**.
 - **Training:** Einheit eintragen, Übungen tauschen, Rad. Mit **+ Übung hinzufügen** kommt am Ende eine freiwillige Zusatzübung dazu, aus dem Katalog oder selbst benannt mit Muskelgruppe; sie zählt für Rekorde, Wochenbericht und Diagramme. Der **Pausentimer** startet kurz nachdem du die Wiederholungen eines Satzes einträgst, oder per ⏱ unter jeder Übung.
 - **Messen:** Gewicht und Umfänge (Taille, Hals, Brust, Oberarm) mit Mess-Anleitung.
 - **Fortschritt:** Trendgewicht und Tempo im Vergleich zum Plan, Prognose für 85 kg (ab 2 Wochen Daten), geschätztes Körperfett mit Fett- und fettfreier Masse, Taille zu Körpergröße, Rekordwand mit Bestwerten je Übung, alle Diagramme und der **Wochenbericht** mit Fokus für die neue Woche. Montags erscheint der Bericht der Vorwoche auch auf Start, bis du ihn als gelesen markierst.
 - **Körperfett:** geschätzt aus Taille, Hals und Größe (US-Navy-Formel), etwa ±3–4 Prozentpunkte genau. Darum Taille und Hals immer gleich messen; der Verlauf zählt mehr als der einzelne Wert.
 - **Rang:** Rang, Ruhm, Trophäen, Prüfung, Feldzug, Wappen, Etappen, Meilensteine, Chronik und Regeln. Trophäen und Meilensteine sind Abzeichen in Bronze, Silber, Gold und Legendär; gesperrte zeigen, wie weit du noch bist. Jede Beförderung, Trophäe und jeder Meilenstein wird mit einem eigenen Moment gefeiert.
-- **Zahnrad oben rechts:** Konto, Pausentimer, Apple Watch, Datensicherung und App-Version.
+- **Zahnrad oben rechts:** Konto, Pausentimer, Ernährung (Alter, Eiweißziel), Apple Watch, Datensicherung und App-Version.
 
 ## Übungen tauschen und Rad eintragen
 
@@ -84,6 +86,17 @@ Wenn wir die App ändern, bekommst du von mir neue Dateien, meistens nur `index.
 - **Übung tauschen:** Im Reiter **Training** neben jeder Übung auf **Tauschen** tippen und wählen, was du stattdessen gemacht hast, zum Beispiel Beinpresse statt Bulgarian Split Squat. Die Werte zählen dann für die Ersatzübung und nicht für das Original. So steht Latzug nicht mehr als Klimmzug in deinen Zielen. Fehlt eine Übung in der Liste, kannst du sie unter **Andere Übung eingeben …** selbst benennen.
 - **Alte Einträge korrigieren:** Datum im Reiter **Training** auf den Tag stellen, **Tauschen** wählen, speichern. Die eingetragenen Sätze wandern mit.
 - **Rad:** Unter jeder Einheit Dauer und Widerstandsstufe eintragen. Den Verlauf siehst du unter **Fortschritt → Rad**.
+
+## Essen und Kalorien
+
+- **Eintragen:** Im Reiter **Essen** suchen, auf deutsch oder persisch (zum Beispiel „berenj“, „mast“, „Ghormeh“), Menge in Gramm oder als Stück, Löffel, Tasse eingeben, fertig. Roh und gekocht sind getrennte Einträge, weil sich die Werte stark unterscheiden (100 g Nudeln roh 371 kcal, gekocht 158 kcal). Oben stehen die zuletzt gegessenen Lebensmittel, und eine Mahlzeit vom Vortag lässt sich mit einem Tipp übernehmen.
+- **Woher die Werte kommen:** aus der Nährwertdatenbank des US-Landwirtschaftsministeriums (USDA SR28 / SR Legacy, gemeinfrei), Laborwerte pro 100 g. Magerquark, Berberitzen und Granatapfelsirup gibt es dort nicht; diese drei stammen vom Etikett, die Quelle steht beim Eintrag.
+- **Persische Gerichte:** Ghormeh Sabzi, Gheimeh, Koobideh, Joojeh, Chelow, Tahdig, Zereshk Polo, Fesenjan, Ash Reshteh und mehr als Standardrezept. Die App rechnet sie aus den Zutaten; welche Mengen angenommen sind, siehst du unter **Zutaten**. Für euer eigenes Essen: **Rezept berechnen** oder beim Standardrezept **Mit deinen Mengen nachrechnen**, Zutaten roh wiegen, nach dem Kochen den Topfinhalt wiegen. Dann stimmen die Werte für genau euren Topf.
+- **Packungen:** **Lebensmittel vom Etikett** anlegen und die Werte pro 100 g abtippen. Das ist exakt.
+- **Tagesbudget:** Verbrauch minus Plan-Defizit. Verbrauch = Grundumsatz (Mifflin-St Jeor aus Gewicht, Größe, Alter) + Alltag (Faktor 1,3 bei Bürojob) + Training, Rad und Hunderunde nach MET-Werten. Mit Apple-Watch-Wert zählen deren aktive kcal. Bis du Training oder Hunderunde einträgst, rechnet die App sie als geplant mit ein. Das Plan-Defizit kommt aus deinem Plan: 364 kcal pro Tag über die Ernährung plus 5 Einheiten zu 400 kcal pro Woche, zusammen 650 kcal pro Tag, etwa 0,6 kg pro Woche.
+- **Kalibrierung:** Der Verbrauch bleibt eine Rechnung (etwa ±10–20 %). Nach 14 vollständig eingetragenen Tagen mit regelmäßigem Wiegen vergleicht die App Gegessenes mit deinem Gewichtstrend und rechnet ab dann mit deinem echten Verbrauch. Tage, an denen du nicht alles eingetragen hast, unten in der Tagesliste markieren; sie zählen dann nicht mit.
+- **Küche zu:** nach der letzten Mahlzeit stempeln. Die App misst, wie lange du bis zum Frühstück nichts isst, und hakt im Tagesbefehl „Küche zu“ ab.
+- **Auswertung:** Balken der letzten 7 Tage, Eiweißtage, Energiebilanz im Vergleich zum Gewichtstrend, im Wochenbericht ein eigener Abschnitt **Ernährung**. Dazu Ernährungs-Challenges und Meilensteine.
 
 ## Apple Watch verbinden
 

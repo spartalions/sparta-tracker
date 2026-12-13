@@ -2,8 +2,8 @@
 // Eigene Dateien: erst Netz ohne Browser-Cache (max. 4 s), sonst Zwischenspeicher. So kommen Updates automatisch an.
 // Die Update-Prüfung der App (Adresse mit ?u=) läuft am Zwischenspeicher vorbei.
 // Firebase-Bibliothek und Schriften: aus dem Zwischenspeicher, damit die App auch offline startet.
-const V = 'spartaner-v2';
-const SHELL = ['./', './index.html', './config.js', './manifest.webmanifest',
+const V = 'spartaner-v3';
+const SHELL = ['./', './index.html', './foods.js', './config.js', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
