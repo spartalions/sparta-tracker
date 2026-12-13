@@ -47,9 +47,9 @@ Der kostenlose Spark-Tarif reicht für dich locker. Es wird keine Kreditkarte be
 
 ## Schritt 4: Konto anlegen und Daten übernehmen
 
-1. Die App-Adresse im Browser öffnen, Reiter **Ziele → Konto und Synchronisierung**.
+1. Die App-Adresse im Browser öffnen, Zahnrad oben rechts → **Konto und Synchronisierung**.
 2. E-Mail und ein Passwort (mindestens 6 Zeichen) eingeben und **Konto erstellen** drücken. Auf allen weiteren Geräten meldest du dich mit denselben Daten über **Anmelden** an.
-3. **Daten aus der Claude-Version übernehmen:** In der Claude-Version unter **Ziele → Sicherung kopieren** drücken. In der neuen App unter **Ziele** den Text ins Sicherungsfeld einfügen und **Sicherung einfügen** drücken.
+3. **Daten aus der Claude-Version übernehmen:** In der Claude-Version unter **Ziele → Sicherung kopieren** drücken. In der neuen App unter **Zahnrad → Daten sichern** den Text ins Sicherungsfeld einfügen und **Sicherung einfügen** drücken.
 
 ## Schritt 5: Als App installieren
 
@@ -65,24 +65,33 @@ Wenn wir die App ändern, bekommst du von mir neue Dateien, meistens nur `index.
 
 1. Im Repository **Add file → Upload files**, die neuen Dateien hineinziehen, **Commit changes**.
 2. **`config.js` nie überschreiben**, sonst sind deine Zugangsdaten weg.
-3. Nach 1–2 Minuten die App einmal schließen und mit Internet neu öffnen. Dann ist die neue Version da.
+3. Nach 1–2 Minuten merkt die App das Update selbst und zeigt oben **Neue Version da – Jetzt laden**. Ein Tipp darauf genügt. Von Hand prüfen kannst du unter **Zahnrad → App-Version → Nach Update suchen**.
+
+## Aufbau der App
+
+- **Start:** dein Rang mit Spruch des Tages, die wichtigsten Kennzahlen, die heutige Einheit und der Tagesbefehl mit allen Pflichten zum Abhaken. Mit ‹ › kannst du Vortage nachtragen.
+- **Training:** Einheit eintragen, Übungen tauschen, Rad. Der **Pausentimer** startet, sobald du die Wiederholungen eines Satzes einträgst, oder per ⏱ unter jeder Übung.
+- **Messen:** Gewicht und Umfänge (Taille, Hals, Brust, Oberarm) mit Mess-Anleitung.
+- **Fortschritt:** alle Diagramme und Wochenauswertungen.
+- **Rang:** Rang, Prüfung, Feldzug, Wappen, Etappen, Meilensteine, Chronik und Regeln.
+- **Zahnrad oben rechts:** Konto, Pausentimer, Apple Watch, Datensicherung und App-Version.
 
 ## Übungen tauschen und Rad eintragen
 
-- **Einheit wählen:** Die App schlägt die nächste Einheit in deiner Reihe vor (Oberkörper A → Unterkörper A → Ganzkörper → Oberkörper B → Unterkörper B), egal an welchem Wochentag du angefangen hast. Unter **Heute** oder **Training** kannst du jede andere wählen.
+- **Einheit wählen:** Die App schlägt die nächste Einheit in deiner Reihe vor (Oberkörper A → Unterkörper A → Ganzkörper → Oberkörper B → Unterkörper B), egal an welchem Wochentag du angefangen hast. Unter **Start** oder **Training** kannst du jede andere wählen.
 - **Übung tauschen:** Im Reiter **Training** neben jeder Übung auf **Tauschen** tippen und wählen, was du stattdessen gemacht hast, zum Beispiel Beinpresse statt Bulgarian Split Squat. Die Werte zählen dann für die Ersatzübung und nicht für das Original. So steht Latzug nicht mehr als Klimmzug in deinen Zielen. Fehlt eine Übung in der Liste, kannst du sie unter **Andere Übung eingeben …** selbst benennen.
 - **Alte Einträge korrigieren:** Datum im Reiter **Training** auf den Tag stellen, **Tauschen** wählen, speichern. Die eingetragenen Sätze wandern mit.
-- **Rad:** Unter jeder Einheit Dauer und Widerstandsstufe eintragen. Den Verlauf siehst du unter **Verlauf → Rad**.
+- **Rad:** Unter jeder Einheit Dauer und Widerstandsstufe eintragen. Den Verlauf siehst du unter **Fortschritt → Rad**.
 
 ## Apple Watch verbinden
 
-Web-Apps dürfen nicht direkt in Apple Health lesen. Ein Kurzbefehl auf dem iPhone holt deshalb Schritte, Puls, Ruhepuls, Trainingsminuten und aktive Kalorien und öffnet damit die App. Die genaue Anleitung und den fertigen Link findest du in der App unter **Ziele → Apple Watch**.
+Web-Apps dürfen nicht direkt in Apple Health lesen. Ein Kurzbefehl auf dem iPhone holt deshalb Schritte, Puls, Ruhepuls, Trainingsminuten und aktive Kalorien und öffnet damit die App. Die genaue Anleitung und den fertigen Link findest du in der App unter **Zahnrad → Apple Watch**.
 
 Datenschutz:
 
 - Die Werte landen nur in deinem Firebase-Konto. Die Regel aus `firestore.rules` lässt nur dein angemeldetes Konto lesen und schreiben.
 - GitHub bekommt die Werte nie zu sehen: Sie stehen im Link hinter dem `#`, und dieser Teil wird nicht an den Server geschickt. Die App entfernt sie danach sofort aus der Adresszeile.
-- Unter **Ziele → Apple Watch** kannst du alle übernommenen Werte auf einmal löschen.
+- Unter **Zahnrad → Apple Watch** kannst du alle übernommenen Werte auf einmal löschen.
 
 ## Wenn etwas nicht klappt
 
@@ -93,4 +102,4 @@ Datenschutz:
 | „Sync-Fehler: permission-denied“ | Schutzregel aus Schritt 2.5 fehlt oder wurde nicht veröffentlicht |
 | App zeigt alte Version | App schließen, mit Internet neu öffnen, notfalls kurz warten |
 
-Sicherheitshalber kannst du ab und zu unter **Ziele → Sicherung kopieren** eine Kopie deiner Daten machen und zum Beispiel in einer Notiz ablegen.
+Sicherheitshalber kannst du ab und zu unter **Zahnrad → Daten sichern → Sicherung kopieren** eine Kopie deiner Daten machen und zum Beispiel in einer Notiz ablegen.

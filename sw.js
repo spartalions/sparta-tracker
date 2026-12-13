@@ -1,7 +1,8 @@
 // Service Worker: macht die App offline nutzbar.
-// Eigene Dateien: erst Netz (max. 3 s), sonst Zwischenspeicher. So kommen Updates automatisch an.
+// Eigene Dateien: erst Netz ohne Browser-Cache (max. 4 s), sonst Zwischenspeicher. So kommen Updates automatisch an.
+// Die Update-Prüfung der App (Adresse mit ?u=) läuft am Zwischenspeicher vorbei.
 // Firebase-Bibliothek und Schriften: aus dem Zwischenspeicher, damit die App auch offline startet.
-const V = 'spartaner-v1';
+const V = 'spartaner-v2';
 const SHELL = ['./', './index.html', './config.js', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 
@@ -19,7 +20,10 @@ self.addEventListener('fetch', e => {
   const r = e.request;
   if (r.method !== 'GET') return;
   const u = new URL(r.url);
-  if (u.origin === self.location.origin) { e.respondWith(netFirst(r)); return; }
+  if (u.origin === self.location.origin) {
+    if (u.searchParams.has('u')) return;
+    e.respondWith(netFirst(r)); return;
+  }
   if (u.hostname === 'www.gstatic.com' || u.hostname === 'fonts.googleapis.com' || u.hostname === 'fonts.gstatic.com') {
     e.respondWith(cacheFirst(r));
   }
@@ -29,8 +33,8 @@ async function netFirst(r) {
   const c = await caches.open(V);
   try {
     const ctl = new AbortController();
-    const t = setTimeout(() => ctl.abort(), 3000);
-    const res = await fetch(r.mode === 'navigate' ? r.url : r, { signal: ctl.signal });
+    const t = setTimeout(() => ctl.abort(), 4000);
+    const res = await fetch(r.mode === 'navigate' ? r.url : r, { signal: ctl.signal, cache: 'no-cache' });
     clearTimeout(t);
     if (res.ok) c.put(r, res.clone());
     return res;
