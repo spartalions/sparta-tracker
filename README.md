@@ -72,7 +72,8 @@ Wenn wir die App ändern, bekommst du von mir neue Dateien, meistens nur `index.
 - **Start:** dein Rang mit Spruch des Tages, die wichtigsten Kennzahlen, die heutige Einheit und der Tagesbefehl mit allen Pflichten zum Abhaken. Mit ‹ › kannst du Vortage nachtragen.
 - **Training:** Einheit eintragen, Übungen tauschen, Rad. Der **Pausentimer** startet, sobald du die Wiederholungen eines Satzes einträgst, oder per ⏱ unter jeder Übung.
 - **Messen:** Gewicht und Umfänge (Taille, Hals, Brust, Oberarm) mit Mess-Anleitung.
-- **Fortschritt:** alle Diagramme und Wochenauswertungen.
+- **Fortschritt:** Trendgewicht und Tempo im Vergleich zum Plan, Prognose für 85 kg (ab 2 Wochen Daten), geschätztes Körperfett mit Fett- und fettfreier Masse, Taille zu Körpergröße, Rekordwand mit Bestwerten je Übung, alle Diagramme und der **Wochenbericht** mit Fokus für die neue Woche. Montags erscheint der Bericht der Vorwoche auch auf Start, bis du ihn als gelesen markierst.
+- **Körperfett:** geschätzt aus Taille, Hals und Größe (US-Navy-Formel), etwa ±3–4 Prozentpunkte genau. Darum Taille und Hals immer gleich messen; der Verlauf zählt mehr als der einzelne Wert.
 - **Rang:** Rang, Prüfung, Feldzug, Wappen, Etappen, Meilensteine, Chronik und Regeln.
 - **Zahnrad oben rechts:** Konto, Pausentimer, Apple Watch, Datensicherung und App-Version.
 
