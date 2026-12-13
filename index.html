@@ -146,6 +146,14 @@ details{margin:8px 0}summary{cursor:pointer;min-height:40px;display:flex;align-i
 .up{color:var(--good)}.dn{color:var(--warn)}
 .hrow{display:flex;justify-content:space-between;gap:10px;align-items:baseline;margin:10px 0 4px;font-size:14.5px}
 .wbc{border-color:var(--bz);box-shadow:inset 0 0 0 1px var(--bz)}
+.chc .eyebrow{margin:0}.cht{font:700 21px/1.2 "Barlow Condensed",Barlow,sans-serif;margin:4px 0 6px;letter-spacing:.01em}.cht.sm{font-size:18px}.cht.ok{color:var(--good)}
+.wch{border-top:1px solid var(--line);margin-top:12px;padding-top:10px}
+.fame{margin:6px 0 8px;font-size:15px}.fame b{font:700 44px/1 "Barlow Condensed",sans-serif;margin-right:4px}
+.troph{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;margin-top:8px}
+.troph>div{display:grid;justify-items:center;text-align:center;gap:2px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 8px}
+.troph b{font-size:14px;line-height:1.2;margin-top:4px}.troph .small{font-size:12px;line-height:1.25}
+.medal{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font:700 22px/1 "Barlow Condensed",sans-serif;color:#5a3a10;background:radial-gradient(circle at 35% 30%,#fff4c4,#e9b54c 55%,#8a5a12);border:2px solid #6e450b;box-shadow:0 2px 0 #6e450b}
+.troph .lock .medal{filter:grayscale(1) brightness(.75);opacity:.45}.troph .lock b{color:var(--mut)}
 #upd{position:fixed;z-index:13;left:50%;transform:translateX(-50%);top:calc(10px + env(safe-area-inset-top));display:flex;gap:10px;align-items:center;background:var(--ink);color:var(--bg);padding:8px 8px 8px 16px;border-radius:99px;font-weight:600;box-shadow:0 6px 24px rgba(0,0,0,.3);max-width:calc(100% - 20px)}
 #upd[hidden]{display:none}#upd .btn{background:var(--red);border-color:var(--red);color:#fff}
 #timer{position:fixed;z-index:11;left:50%;transform:translateX(-50%);bottom:calc(68px + env(safe-area-inset-bottom));width:min(744px,calc(100% - 16px));background:var(--ink);color:var(--bg);border-radius:16px;padding:10px 12px 12px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:center;box-shadow:0 8px 28px rgba(0,0,0,.3)}
@@ -304,13 +312,13 @@ const exP=(e,s)=>{const p=phase(s);return{...e,s:p.sets?Math.min(p.sets,e.s):e.s
 const S={days:{},measures:{},sets:{}};
 let MODE='loading',SYNC='init',FB=null,USER=null,unsub=[],pend=false,instPrompt=null,confirmDel=false;
 const LK='spartaner-tracker-v1',FBV='12.17.1';
-const APP_VERSION='20261213.2';
+const APP_VERSION='20261213.3';
 const UI={wbWeek:null,tab:'start',hd:today(),td:today(),tday:null,skipOpen:false,fb:[],draft:{},chartEx:'bank',swap:{},swapOpen:null,swapCustom:null,chartW:'steps'};
 function loadLocal(){try{const j=JSON.parse(localStorage.getItem(LK)||'{}');for(const k of['days','measures','sets'])S[k]=j[k]||{}}catch(e){}}
 function saveLocal(){try{localStorage.setItem(LK,JSON.stringify(S))}catch(e){}}
 function localData(){try{return JSON.parse(localStorage.getItem(LK)||'{}')}catch(e){return{}}}
 const localCount=()=>{const j=localData();return['days','measures','sets'].reduce((a,k)=>a+Object.keys(j[k]||{}).length,0)};
-function put(col,key,obj){GC=null;UC=null;
+function put(col,key,obj){GC=null;UC=null;FC=null;
   if(obj===null)delete S[col][key];else S[col][key]=obj;
   if(MODE==='cloud'&&FB&&USER){const r=FB.fs.doc(FB.db,'users',USER.uid,col,key);(obj===null?FB.fs.deleteDoc(r):FB.fs.setDoc(r,obj)).catch(e=>toast('Speichern fehlgeschlagen: '+(e.code||'unbekannt')))}
   else saveLocal();
@@ -448,7 +456,7 @@ function game(){if(GC&&GC.day===today())return GC;
   const down=(d,txt)=>{r=Math.max(1,r-1);cb=r+1;dienst=0;streak=0;pts=[];ev.push({d,t:'down',r,txt:`${txt}: degradiert zum ${RANKS[r].n}`})};
   for(let d=START.date;d<=t;d=addD(d,1)){const mk=monday(d),mc=mini[mk]||0,e=evalDay(d,r,mc);
     if(d===t&&!(e.t==='ok'||e.t==='sick'||e.t==='free'||(e.t==='skip'&&stOf(d)==='skip'))){pend=e;break}
-    if(stOf(d)==='mini')mini[mk]=mc+1;const R=RANKS[r];log.push({d,t:e.t,miss:e.miss||[]});(wk[mk]=wk[mk]||[]).push(e.t);
+    if(stOf(d)==='mini')mini[mk]=mc+1;const R=RANKS[r];log.push({d,t:e.t,miss:e.miss||[],r});(wk[mk]=wk[mk]||[]).push(e.t);
     if(e.catchup){const i=pts.findIndex(p=>p.skip&&monday(p.d)===mk);if(i>=0){pts.splice(i,1);dienst+=4;ev.push({d,t:'fix',txt:'Einheit am Wochenende nachgeholt: 2 Verstoßpunkte und 4 Tage Dienstzeit zurück'})}}
     if(e.t==='ok'){dienst++;streak++;const P=R.pr;
       if(P&&(cb===r+1?streak>=15:dienst>=P.d&&streak>=P.s&&P.t.every(id=>tOk(id,d)))){const back=cb===r+1;r++;maxR=Math.max(maxR,r);dienst=0;streak=0;pts=[];if(cb===r)cb=0;ev.push({d,t:'up',r,txt:`${back?'Rang zurückerobert':'Befördert'}: ${RANKS[r].n}`})}}
@@ -459,6 +467,94 @@ function game(){if(GC&&GC.day===today())return GC;
     if(dow(d)===7){const w=wk[mk]||[],win=w.length===7&&w.slice(0,5).every(x=>x==='ok')&&w.slice(5).every(x=>x==='free');
       if(win){wins++;run++;if(wins===1)ev.push({d,t:'fix',txt:'Erster Wochensieg'});if(run%4===0){honor++;if(honor===1)ev.push({d,t:'fix',txt:'Erste Monatsehre: 4 Wochensiege in Folge'})}}else run=0;if(mk===lastMon)lastWin=win}}
   GC={day:t,r,dienst,streak,pts:pts.filter(p=>diff(p.d,t)<14).reduce((a,p)=>a+p.p,0),ev,log,maxR,pend,cb:cb===r+1&&r<5,stars:Math.min(5,Math.floor(dienst/10)),wins,run,honor,lastWin};return GC}
+// ---------- Challenges und Ruhm ----------
+// Ruhm ist eine eigene Währung: Challenges und Kraftrekorde bringen Ruhm, Auslassen kostet nichts, der Rang bleibt davon unberührt.
+const hsh=s=>{let h=2166136261;for(const c of String(s)){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0};
+const CHC={kraft:'Kraft',ausdauer:'Ausdauer',ernaehrung:'Ernährung',erholung:'Erholung',disziplin:'Disziplin'};
+const CH=[
+ {id:'push',c:'kraft',p:15,t:(r,R)=>`Heute ${R.push+20+5*(r-1)} Liegestütze insgesamt`,goal:(r,R)=>R.push+20+5*(r-1),val:x=>x.push||0,u:'Liegestütze'},
+ {id:'plank',c:'kraft',p:10,t:r=>`Unterarmstütz: ${60+15*(r-1)} Sekunden am Stück`},
+ {id:'squat',c:'kraft',p:10,t:r=>`${40+10*(r-1)} Kniebeugen ohne Gewicht, über den Tag verteilt`},
+ {id:'wallsit',c:'kraft',p:10,t:r=>`Wandsitzen: ${45+15*(r-1)} Sekunden`},
+ {id:'hang',c:'kraft',p:10,wd:1,t:r=>`Im Studio 3 × ${20+10*(r-1)} Sekunden an der Klimmzugstange hängen`},
+ {id:'walk',c:'ausdauer',p:10,t:(r,R,d)=>`Hunderunde mindestens ${(dow(d)>5?R.we:R.walk)+15} Minuten`,goal:(r,R,d)=>(dow(d)>5?R.we:R.walk)+15,val:x=>x.walk||0,u:'min'},
+ {id:'steps',c:'ausdauer',p:15,watch:1,t:r=>`${(8000+1000*(r-1)).toLocaleString('de-DE')} Schritte`,goal:r=>8000+1000*(r-1),val:x=>x.watch?.steps||0,u:'Schritte'},
+ {id:'rad',c:'ausdauer',p:15,wd:1,t:r=>`Rad nach dem Training mindestens ${20+5*(r-1)} Minuten`,goal:r=>20+5*(r-1),val:x=>x.rad?.min||0,u:'min'},
+ {id:'stairs',c:'ausdauer',p:5,t:()=>'Den ganzen Tag Treppe statt Aufzug'},
+ {id:'water',c:'ernaehrung',p:10,t:()=>'2,5 Liter Wasser trinken'},
+ {id:'nosugar',c:'ernaehrung',p:15,t:()=>'Kein Zucker und keine Süßigkeiten heute'},
+ {id:'veg',c:'ernaehrung',p:10,t:()=>'Gemüse zum Mittag- und zum Abendessen'},
+ {id:'fast',c:'ernaehrung',p:10,t:()=>'16:8 eingehalten: 16 Stunden ohne Essen'},
+ {id:'kitchen',c:'ernaehrung',p:10,hab:'kitchen',t:()=>'Nach dem Abendessen nichts mehr essen',goal:()=>1,val:x=>x.h?.kitchen?1:0,u:'abgehakt im Tagesbefehl'},
+ {id:'stretch',c:'erholung',p:10,t:()=>'10 Minuten Dehnen oder Mobility'},
+ {id:'bed',c:'erholung',p:10,t:()=>'Um 22 Uhr im Bett'},
+ {id:'breath',c:'erholung',p:5,t:()=>'5 Minuten ruhig atmen, ohne Handy'},
+ {id:'phone',c:'erholung',p:10,t:()=>'Handy ab 21 Uhr weglegen'},
+ {id:'cold',c:'disziplin',p:10,t:()=>'Zum Schluss 30 Sekunden kalt duschen'},
+ {id:'bag',c:'disziplin',p:5,wdNext:1,t:()=>'Sporttasche für morgen schon heute Abend packen'},
+ {id:'read',c:'disziplin',p:5,t:()=>'15 Minuten lesen statt scrollen'}];
+const planU=m=>[...Array(7)].map((_,i)=>addD(m,i)).filter(d=>d>=START.date&&dow(d)<=5).length;
+const wDays=m=>[...Array(7)].map((_,i)=>addD(m,i)).filter(d=>d>=START.date&&d<=today());
+const WCH=[
+ {id:'wpush',p:50,t:r=>`${150+50*(r-1)} Liegestütze in dieser Woche`,goal:r=>150+50*(r-1),val:D=>D.reduce((a,x)=>a+(x.push||0),0),u:'Liegestütze'},
+ {id:'wrad',p:50,t:r=>`Mindestens ${75+15*(r-1)} Minuten Rad in dieser Woche`,goal:r=>75+15*(r-1),val:D=>D.reduce((a,x)=>a+(x.rad?.min||0),0),u:'min'},
+ {id:'wsteps',p:50,watch:1,t:r=>`${(50000+5000*(r-1)).toLocaleString('de-DE')} Schritte in dieser Woche`,goal:r=>50000+5000*(r-1),val:D=>D.reduce((a,x)=>a+(x.watch?.steps||0),0),u:'Schritte'},
+ {id:'wunits',p:60,t:(r,m)=>planU(m)<5?`Alle ${planU(m)} Einheiten dieser Woche`:'Alle 5 Einheiten der Woche',goal:(r,m)=>Math.max(1,planU(m)),val:(D,m)=>{const w=weekStats(m);return w.done+w.mini},u:'Einheiten'},
+ {id:'wkitchen',p:40,hab:'kitchen',t:()=>'An 5 Tagen: Küche zu nach dem Abendessen',goal:()=>5,val:D=>D.filter(x=>x.h?.kitchen).length,u:'Tage'},
+ {id:'wsleep',p:40,hab:'sleep',t:()=>'An 5 Tagen vor 22:15 im Bett',goal:()=>5,val:D=>D.filter(x=>x.h?.sleep).length,u:'Tage'},
+ {id:'wdaily',p:60,t:(r,m)=>`Jeden Tag die Tages-Challenge`,goal:(r,m)=>[...Array(7)].map((_,i)=>addD(m,i)).filter(d=>d>=START.date).length,val:(D,m)=>wDays(m).filter(d=>dayCh(d).done).length,u:'Tage'},
+ {id:'wrec',p:50,t:()=>'Neue Kraftrekorde in mindestens 2 Übungen',goal:()=>2,val:(D,m)=>weekReport(m).str.length,u:'Übungen'}];
+function rankAt(d){const g=game();if(!g.rmap){g.rmap={};for(const l of g.log)g.rmap[l.d]=l.r}return g.rmap[d]||g.r}
+const hasWatch=d=>{for(let i=0;i<=14;i++){const x=S.days[addD(d,-i)];if(typeof x?.watch?.steps==='number')return true}return false};
+function chPool(d,r){const R=RANKS[r],w=dow(d),hw=hasWatch(d);return CH.filter(c=>(!c.wd||w<=5)&&(!c.wdNext||w<=4||w===7)&&(!c.watch||hw)&&(!c.hab||!R.habs.includes(c.hab)))}
+function chSeq(d,excl){const P=chPool(d,rankAt(d)),s=hsh(d)%P.length,out=[];for(let k=0;k<P.length;k++){const c=P[(s+k)%P.length];if(c.id!==excl)out.push(c)}return out}
+const chIdRaw=d=>{const x=S.days[d]||{};return x.ch?.id||chSeq(d,null)[(x.ch?.rr||0)%Math.max(1,chSeq(d,null).length)]?.id};
+function dayCh(d){const x=S.days[d]||{},r=rankAt(d),R=RANKS[r],y=addD(d,-1);let c=x.ch?.id&&CH.find(q=>q.id===x.ch.id);
+  if(!c){const seq=chSeq(d,y>=START.date?chIdRaw(y):null);c=seq[(x.ch?.rr||0)%seq.length]}
+  const goal=c.goal?c.goal(r,R,d):null,val=c.val?c.val(x):null,auto=goal!=null&&val>=goal;return{...c,text:c.t(r,R,d),goal,val,auto,done:!!x.ch?.done||auto,rr:x.ch?.rr||0}}
+function wkPick(m){const r=rankAt(m<START.date?START.date:m),R=RANKS[r],end=addD(m,6)<today()?addD(m,6):today();return WCH.filter(c=>(!c.watch||hasWatch(end))&&(!c.hab||!R.habs.includes(c.hab)))}
+function weekCh(m){const r=rankAt(m<START.date?START.date:m),P=wkPick(m),pm=addD(m,-7),pP=pm>=monday(START.date)?wkPick(pm):null,prev=pP?pP[hsh('w'+pm)%pP.length].id:null,s=hsh('w'+m)%P.length;
+  let c=P[s];if(c.id===prev)c=P[(s+1)%P.length];const D=wDays(m).map(d=>S.days[d]||{}),goal=c.goal(r,m),val=c.val(D,m);return{...c,text:c.t(r,m),goal,val,done:val>=goal}}
+const TITLES=[[0,'Namenlos'],[100,'Bekannt in Sparta'],[300,'Gefeiert'],[700,'Held'],[1500,'Legende'],[3000,'Unsterblich']];
+let FC=null;
+function fame(){if(FC)return FC;const t=today(),ev=[];let dRun=0,dMax=0,nD=0,nW=0,wRun=0,wMax=0,nRec=0;const cats=new Set();
+  for(let d=START.date;d<=t;d=addD(d,1)){const c=dayCh(d);if(c.done){nD++;dRun++;dMax=Math.max(dMax,dRun);cats.add(c.c);ev.push({d,p:c.p,l:`Tages-Challenge: ${c.text}`});if(dRun%7===0)ev.push({d,p:30,l:`Serie: ${dRun} Tages-Challenges in Folge`})}else if(d<t)dRun=0}
+  for(let m=monday(START.date);m<=t;m=addD(m,7)){const w=weekCh(m),e=addD(m,6);if(w.done){nW++;wRun++;wMax=Math.max(wMax,wRun);ev.push({d:e<t?e:t,p:w.p,l:`Wochen-Challenge: ${w.text}`})}else if(e<t)wRun=0}
+  const by={};for(const x of Object.values(S.sets))(by[x.ex]=by[x.ex]||[]).push(x);const perDay={};
+  for(const[id,L]of Object.entries(by)){L.sort((a,b)=>a.date<b.date?-1:1);let best=0;for(const x of L){const b=Math.max(0,...(x.sets||[]).map(z=>e1(z.kg,z.r)));if(best>0&&b>best+.05&&(perDay[x.date]=(perDay[x.date]||0)+1)<=3){nRec++;ev.push({d:x.date,p:10,l:`Kraftrekord: ${exName(id)}`})}best=Math.max(best,b)}}
+  const total=ev.reduce((a,e)=>a+e.p,0);let ti=0;for(let i=0;i<TITLES.length;i++)if(total>=TITLES[i][0])ti=i;
+  const D=Object.values(S.days),maxPush=Math.max(0,...D.map(x=>x.push||0)),radT=D.reduce((a,x)=>a+(x.rad?.min||0),0);
+  FC={total,ev:ev.sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:0),nD,dRun,dMax,cats,nW,wMax,nRec,ti,title:TITLES[ti][1],next:TITLES[ti+1]||null,maxPush,radT};return FC}
+const TROPH=[
+ ['Erster Schritt','Die erste Tages-Challenge geschafft',F=>F.nD>=1],['Feuerprobe','7 Tages-Challenges in Folge',F=>F.dMax>=7],['Unbeugsam','30 Tages-Challenges insgesamt',F=>F.nD>=30],
+ ['Allrounder','In jeder der 5 Kategorien eine Challenge geschafft',F=>F.cats.size>=5],['Wochenheld','Die erste Wochen-Challenge geschafft',F=>F.nW>=1],['Eiserne Disziplin','4 Wochen-Challenges in Folge',F=>F.wMax>=4],
+ ['Stärker als gestern','Der erste Kraftrekord',F=>F.nRec>=1],['Rekordjäger','10 Kraftrekorde',F=>F.nRec>=10],['Hundertschaft','100 Liegestütze an einem Tag',F=>F.maxPush>=100],
+ ['Reiter','10 Stunden auf dem Rad',F=>F.radT>=600],['Held von Sparta','700 Ruhm gesammelt',F=>F.total>=700],['Legende','1.500 Ruhm gesammelt',F=>F.total>=1500]];
+function vChallenges(d){const c=dayCh(d),w=weekCh(monday(d)),isT=d===today(),prog=(v,g,u)=>g>1?`<div class="hrow"><span class="small mut">${esc(fW('steps',Math.min(v,g)))} von ${esc(fW('steps',g))} ${esc(u)}</span></div><div class="bar"><i style="width:${Math.min(100,v/g*100)}%"></i></div>`:'';
+  let h=`<section class="card chc"><div class="row" style="justify-content:space-between"><p class="eyebrow mut">Tages-Challenge · ${esc(CHC[c.c])}</p><span class="pill">+${c.p} Ruhm</span></div><p class="cht${c.done?' ok':''}">${c.done?'✓ ':''}${esc(c.text)}</p>`;
+  if(c.goal!=null&&!c.done)h+=c.goal>1?prog(c.val,c.goal,c.u):`<p class="small mut" style="margin:0">Hakt sich selbst ab: ${esc(c.u)}.</p>`;
+  h+=`<div class="row" style="margin-top:8px">${c.auto?`<span class="small" style="color:var(--good);font-weight:600">Geschafft, automatisch erkannt</span>`:`<button class="btn ${c.done?'':'p'} sm" data-act="chdone"${dis()}>${c.done?'Doch nicht geschafft':'Geschafft'}</button>`}${isT&&!c.done&&!c.rr?`<button class="btn sm" data-act="chroll"${dis()}>Neu würfeln</button>`:''}</div>`;
+  h+=`<div class="wch"><div class="row" style="justify-content:space-between"><p class="eyebrow mut">Wochen-Challenge</p><span class="pill">+${w.p} Ruhm</span></div><p class="cht sm${w.done?' ok':''}">${w.done?'✓ ':''}${esc(w.text)}</p>${w.done?'':prog(w.val,w.goal,w.u)}</div>`;
+  return h+`<p class="small mut" style="margin:8px 0 0">Nur Bonus: Ruhm zählt nicht für den Rang, Auslassen kostet nichts.</p></section>`}
+function vFame(){const F=fame(),n=F.next,prev=TITLES[F.ti][0];
+  let h=`<section class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Ruhm</h3><span class="pill">${esc(F.title)}</span></div><p class="fame"><b>${F.total.toLocaleString('de-DE')}</b> Ruhm</p>`;
+  h+=n?`<div class="bar"><i style="width:${Math.min(100,(F.total-prev)/(n[0]-prev)*100)}%"></i></div><p class="small mut" style="margin:6px 0 0">Noch ${n[0]-F.total} bis „${esc(n[1])}“</p>`:'<p class="small mut">Höchster Titel erreicht.</p>';
+  h+=`<p class="small" style="margin:10px 0 0">Ruhm gibt es für Tages- und Wochen-Challenges, für Serien (alle 7 Tage +30) und für jeden Kraftrekord (+10). Er ist reiner Bonus und hat keinen Einfluss auf deinen Rang.</p>`;
+  const tr=TROPH.map(([n,d,f])=>[n,d,f(F)]),got=tr.filter(x=>x[2]).length;
+  h+=`<h3 style="margin-top:14px">Trophäen <span class="small mut" style="font-weight:400">${got} von ${tr.length}</span></h3><div class="troph">${tr.map(([n,d,ok])=>`<div class="${ok?'':'lock'}"><span class="medal" aria-hidden="true">Λ</span><b>${esc(n)}</b><span class="small mut">${esc(d)}</span></div>`).join('')}</div>`;
+  h+=`<details><summary>Letzte Ruhmestaten</summary>${F.ev.length?`<ul class="tb">${F.ev.slice(0,15).map(e=>`<li><i class="st ok"></i><span class="lb">${esc(e.l)}<br><span class="small mut">${esc(fD(e.d))}</span></span><b>+${e.p}</b></li>`).join('')}</ul>`:'<p class="small mut">Noch nichts. Die erste Tages-Challenge wartet auf Start.</p>'}</details></section>`;
+  return h}
+function insights(){const g=game(),wa=measPts('waist').pop(),tr=trend(),F=fame(),D=Object.values(S.days),pushT=D.reduce((a,x)=>a+(x.push||0),0),rec=records().filter(r=>r.isNew).length,n=sessions(),o=[];
+  if(wa[1]<=START.waist-1)o.push(`${n1(START.waist-wa[1])} cm weniger Taille seit dem Start. Weiter so.`);
+  if(g.streak>=3)o.push(`${g.streak} Tage Ehrenserie. Heute ist kein Tag, sie zu brechen.`);
+  if(rec)o.push(`${rec} ${rec===1?'neuer Kraftrekord':'neue Kraftrekorde'} in den letzten 7 Tagen. Du bist stärker als letzte Woche.`);
+  if(tr&&tr.perWeek<-.1)o.push(`Dein Trend: ${sg(tr.perWeek)} kg pro Woche. Genau so sieht Fortschritt aus.`);
+  if(pushT>=100)o.push(`${pushT.toLocaleString('de-DE')} Liegestütze seit dem Start.`);
+  if(F.radT>=60)o.push(`${n1(F.radT/60)} Stunden auf dem Rad seit dem Start.`);
+  if(F.dRun>=3)o.push(`${F.dRun} Tages-Challenges in Folge. Mach die Serie länger.`);
+  if(n>=5)o.push(`${n} Einheiten seit dem Start. Jede einzelne zählt.`);return o}
+let LASTFAME=null,LASTACT=0;
+function fameToast(){if(!ready())return;const t=fame().total,dlt=LASTFAME==null?0:t-LASTFAME;if(dlt>0&&Date.now()-LASTACT<5000)setTimeout(()=>toast(`+${dlt} Ruhm`),350);LASTFAME=t}
 // Wappen: jeder Rang ein eigenes Material und mehr Insignien. 1 Leder, 2 Bronze mit Speeren, 3 Stahl mit Helm und Olivenkranz,
 // 4 Gold mit Strahlenkranz und Lorbeer, 5 Obsidian und Gold mit Flammen, Glut und Band „300“.
 let EMU=0;
@@ -618,8 +714,8 @@ function header(){const t=today(),p=phase(t),w=curWeight(),g=game(),R=RANKS[g.r]
   const sy=document.getElementById('sync');sy.textContent=MODE==='loading'?'Lade Daten …':(SYT[SYNC]||'');sy.hidden=MODE!=='loading'&&(SYNC==='synced'||!SYT[SYNC]);
   for(const b of document.querySelectorAll('.nav button'))b.setAttribute('aria-selected',b.dataset.tab===UI.tab);
   if(UI.tab!=='start'){document.getElementById('topin').innerHTML=`<div class="slim"><svg class="mini" viewBox="0 0 160 160" aria-hidden="true">${emblem(g.r,g.stars,g.lastWin)}</svg><div><p class="eyebrow">${esc(R.n)} · Woche ${Math.max(1,p.w)}</p><h1 class="sm">${esc(TITLE[UI.tab]||'')}</h1></div>${gear}</div>`;return}
-  const q=quoteOf(t),pass=P?P.t.filter(id=>tOk(id,t)).length:0,st=(!P?[[g.streak,'Tage Ehrenserie']]:g.cb?[[`${g.streak}/15`,'Comeback-Serie']]:[[`${g.dienst}/${P.d}`,'Dienstzeit'],[`${g.streak}/${P.s}`,'Ehrenserie'],[`${pass}/${P.t.length}`,'Prüfung']]).concat([R.tol===Infinity?[g.wins,'Wochensiege']:[`${g.pts}/${R.tol}`,'Verstoßpunkte']]);
-  document.getElementById('topin').innerHTML=`<div class="hero"><svg id="shield" viewBox="0 0 160 160" role="img" aria-label="Wappen: ${esc(R.n)}">${emblem(g.r,g.stars,g.lastWin)}</svg><div><p class="eyebrow">Rang ${g.r}/5${g.stars?' · '+'★'.repeat(g.stars):''}</p><h1>${esc(R.n)}</h1><p class="sub">${esc(R.sub)} · Woche ${Math.max(1,p.w)} (${esc(p.l)})</p></div>${gear}</div><div class="stats">${st.map(([b,l])=>`<div><b>${esc(b)}</b>${esc(l)}</div>`).join('')}</div><blockquote class="quote">„${esc(q[0])}“${q[1]?`<cite>${esc(q[1])}</cite>`:''}</blockquote>`}
+  const F=fame(),ins=insights(),nd=diff(START.date,t),q=nd%2===0&&ins.length?[ins[(nd/2)%ins.length],'Aus deinen Daten']:quoteOf(t),pass=P?P.t.filter(id=>tOk(id,t)).length:0,st=(!P?[[g.streak,'Tage Ehrenserie']]:g.cb?[[`${g.streak}/15`,'Comeback-Serie']]:[[`${g.dienst}/${P.d}`,'Dienstzeit'],[`${g.streak}/${P.s}`,'Ehrenserie'],[`${pass}/${P.t.length}`,'Prüfung']]).concat([R.tol===Infinity?[g.wins,'Wochensiege']:[`${g.pts}/${R.tol}`,'Verstoßpunkte']]);
+  document.getElementById('topin').innerHTML=`<div class="hero"><svg id="shield" viewBox="0 0 160 160" role="img" aria-label="Wappen: ${esc(R.n)}">${emblem(g.r,g.stars,g.lastWin)}</svg><div><p class="eyebrow">Rang ${g.r}/5${g.stars?' · '+'★'.repeat(g.stars):''} · Ruhm ${F.total.toLocaleString('de-DE')}</p><h1>${esc(R.n)}</h1><p class="sub">${esc(R.sub)} · Woche ${Math.max(1,p.w)} (${esc(p.l)})</p></div>${gear}</div><div class="stats">${st.map(([b,l])=>`<div><b>${esc(b)}</b>${esc(l)}</div>`).join('')}</div><blockquote class="quote">„${esc(q[0])}“${q[1]?`<cite>${esc(q[1])}</cite>`:''}</blockquote>`}
 function fbHtml(){return UI.fb.map(([c,t])=>`<div class="fb ${c}">${esc(t)}</div>`).join('')}
 const dis=()=>ready()?'':' disabled';
 
@@ -682,7 +778,7 @@ function vTagesbefehl(d){const g=game(),R=RANKS[g.r],x=S.days[d]||{},isT=d===tod
 function vStart(){const d=UI.hd,t=today(),g=game();
   let h=watchPend()+rankBanner(g)+vWeekStart()+vKpis();
   h+=`<div class="dayhd"><button class="btn" data-act="hd" data-v="-1" aria-label="Vortag">‹</button><div><h2>${d===t?'Heute':esc(fD(d))}</h2><span class="small mut">${d===t?esc(fD(d)):`<button class="btn sm" data-act="hdtoday" style="margin-top:4px">Zu heute</button>`}</span></div><button class="btn" data-act="hd" data-v="1" aria-label="Folgetag"${d>=t?' disabled':''}>›</button></div>`;
-  h+=vUnitCard(d);if(UI.skipOpen&&!stOf(d)&&unitFor(d)&&dow(d)<=5)h+=vSkip(d);
+  h+=vChallenges(d)+vUnitCard(d);if(UI.skipOpen&&!stOf(d)&&unitFor(d)&&dow(d)<=5)h+=vSkip(d);
   h+=vTagesbefehl(d)+vWatchDay(d);if(d===t)h+=vFeldzug();
   return h}
 function vSkip(d){const day=PLAN[unitFor(d)||nextUnit(d)],ex=day.ex.map(e=>exP(e,d)),wm=weeklyMuscle(),mus={};for(const e of ex)mus[e.m]=(mus[e.m]||0)+e.s;
@@ -792,7 +888,7 @@ function vRankCard(g){const R=RANKS[g.r],P=R.pr,bar=(l,c,t,col)=>`<p class="smal
   h+=R.tol===Infinity?'<p class="small mut" style="margin:10px 0 0">Als Rekrut kannst du nicht degradiert werden.</p>':bar(`<b>Verstoßpunkte ${g.pts} von ${R.tol}</b> in 14 Tagen${R.noSkip?'. Schwänzen kostet sofort den Rang':''}`,g.pts,R.tol,'var(--red)');
   h+=`<p class="small mut" style="margin:10px 0 0">Wochensiege ${g.wins}${g.run?` (${g.run} in Folge)`:''}${g.honor?` · Monatsehre ${g.honor}×`:''}</p></section>`;return h}
 function vRang(){const g=game(),R=RANKS[g.r],P=R.pr;
-  let h=vRankCard(g);
+  let h=vRankCard(g)+vFame();
   if(P&&!g.cb)h+=vTrial(g);
   h+=vFeldzug();
   h+=`<section class="card"><h3>Die Ränge</h3><div class="ranks">${[1,2,3,4,5].map(i=>`<div class="${i===g.r?'cur':i>g.maxR?(i===g.maxR+1?'lock next':'lock'):''}"><svg viewBox="0 0 160 160" role="img" aria-label="Wappen ${esc(RANKS[i].n)}${i>g.maxR?', noch gesperrt':''}">${emblem(i)}</svg><b>${esc(RANKS[i].n)}</b><span>${i===g.r?'dein Rang':i===g.maxR+1?'als Nächstes':i>g.maxR?'gesperrt':'erreicht'}</span></div>`).join('')}</div><p class="small mut" style="margin:0 0 6px">Jeder Aufstieg bringt ein neues Wappen: Leder, Bronze, Stahl, Gold und am Ende Obsidian mit Glut.</p><details><summary>Pflichten und Aufstieg je Rang</summary><table class="stack"><thead><tr><th>Rang</th><th>Mo–Fr</th><th>Sa und So</th><th>Aufstieg</th><th>Abstieg</th></tr></thead><tbody>${[1,2,3,4,5].map(i=>{const Q=RANKS[i];return`<tr${i===g.r?' style="background:var(--bzl)"':''}><td><b>${i}. ${esc(Q.n)}</b><br><span class="small mut">${esc(Q.sub)}</span></td><td>${esc(dutyText(i))}</td><td>${esc(dutyText(i,true))}</td><td>${Q.pr?`${Q.pr.d} Tage Dienstzeit, davon zuletzt ${Q.pr.s} in Folge. Prüfung: ${Q.pr.t.map(id=>TESTS[id].l).join(', ')}`:'Endrang'}</td><td>${Q.tol===Infinity?'kein Abstieg':`ab ${Q.tol+1} Punkten in 14 Tagen`}${Q.noSkip?', Schwänzen sofort':''}</td></tr>`}).join('')}</tbody></table></details></section>`;
@@ -862,8 +958,8 @@ function charts(){for(const r of ros)r.disconnect();ros=[];for(const f of docume
 
 // ---------- Rendern ----------
 function busy(){const a=document.activeElement;return a&&a.matches&&a.matches('#view input,#view select,#view textarea')}
-function render(force){if(!force&&busy()){pend=true;return}pend=false;GC=null;UC=null;for(const x of Object.values(S.sets))if(x.n&&!EXN[x.ex])CUST[x.ex]=String(x.n).slice(0,40);applyWatch();header();
-  const v=({start:vStart,training:vTraining,messen:vMessen,fortschritt:vVerlauf,rang:vRang,einstellungen:vEinst}[UI.tab]||vStart)();document.getElementById('view').innerHTML=v;charts()}
+function render(force){if(!force&&busy()){pend=true;return}pend=false;GC=null;UC=null;FC=null;for(const x of Object.values(S.sets))if(x.n&&!EXN[x.ex])CUST[x.ex]=String(x.n).slice(0,40);applyWatch();header();
+  const v=({start:vStart,training:vTraining,messen:vMessen,fortschritt:vVerlauf,rang:vRang,einstellungen:vEinst}[UI.tab]||vStart)();document.getElementById('view').innerHTML=v;charts();fameToast()}
 document.addEventListener('focusout',()=>setTimeout(()=>{if(pend&&!busy())render()},50));
 let tt;function toast(t){const el=document.getElementById('toast');el.textContent=t;el.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>el.classList.remove('on'),2600)}
 function go(tab){UI.tab=tab;UI.fb=[];UI.skipOpen=false;if(location.hash!=='#'+tab)history.replaceState(null,'','#'+tab);render(true);scrollTo(0,0)}
@@ -911,6 +1007,8 @@ const A={
   skipopen:()=>{UI.skipOpen=true;render(true)},
   wbopen:b=>{UI.wbWeek=b.dataset.v;go('fortschritt');setTimeout(()=>document.getElementById('wb')?.scrollIntoView({behavior:'smooth',block:'start'}),60)},
   wbseen:b=>{try{localStorage.setItem(WBK,b.dataset.v)}catch(e){}toast('Bericht abgehakt. Unter Fortschritt findest du ihn jederzeit.');render(true)},
+  chdone:()=>{const d=UI.hd,c=dayCh(d),cur=S.days[d]?.ch||{};if(c.auto)return;setDay(d,{ch:{...cur,id:c.id,done:!cur.done}});if(cur.done)toast('Zurückgenommen');render(true)},
+  chroll:()=>{const d=today(),cur=S.days[d]?.ch||{};if(cur.rr||cur.done)return;const y=addD(d,-1),seq=chSeq(d,y>=START.date?chIdRaw(y):null);setDay(d,{ch:{...cur,rr:1,id:seq[1%seq.length].id}});toast('Neue Challenge gewürfelt. Das war der einzige Wurf für heute.');render(true)},
   hdtoday:()=>{UI.hd=today();UI.skipOpen=false;UI.draft.w=undefined;render(true)},
   starttr:b=>{UI.td=b.dataset.v;UI.tday=null;UI.swapOpen=null;delete UI.draft.rad;go('training')},
   tgo:b=>{unlockAudio();tStart(+b.dataset.s,`Pause nach ${b.dataset.l}`)},
@@ -968,8 +1066,8 @@ const A={
   imp:()=>{let j;try{j=JSON.parse(document.getElementById('io').value)}catch(e){toast('Das ist keine gültige Sicherung');return}let c=0;
     for(const col of['days','measures','sets'])for(const[k,v]of Object.entries(j[col]||{}))if(v&&okDate(String(v.date||''))){put(col,k,v);c++}toast(`${c} Einträge übernommen`);render(true)}
 };
-document.addEventListener('click',e=>{const t=e.target.closest('.nav button,[data-go]');if(t){go(t.dataset.tab||t.dataset.go);return}const b=e.target.closest('[data-act]');if(b&&A[b.dataset.act]&&!b.disabled)A[b.dataset.act](b)});
-document.addEventListener('change',e=>{const t=e.target;if(t.dataset.k){if(t.dataset.f==='r')autoTimer(t);return}if(t.id==='td'&&okDate(t.value)){UI.td=t.value;UI.tday=null;UI.swapOpen=null;delete UI.draft.rad;render(true)}else if(t.id==='tday'){UI.tday=+t.value;UI.swapOpen=null;render(true)}else if(t.id==='chex'){UI.chartEx=t.value;render(true)}else if(t.id==='chw'){UI.chartW=t.value;render(true)}else if(t.id==='wbsel'){UI.wbWeek=t.value;render(true)}
+document.addEventListener('click',e=>{LASTACT=Date.now();const t=e.target.closest('.nav button,[data-go]');if(t){go(t.dataset.tab||t.dataset.go);return}const b=e.target.closest('[data-act]');if(b&&A[b.dataset.act]&&!b.disabled)A[b.dataset.act](b)});
+document.addEventListener('change',e=>{LASTACT=Date.now();const t=e.target;if(t.dataset.k){if(t.dataset.f==='r')autoTimer(t);return}if(t.id==='td'&&okDate(t.value)){UI.td=t.value;UI.tday=null;UI.swapOpen=null;delete UI.draft.rad;render(true)}else if(t.id==='tday'){UI.tday=+t.value;UI.swapOpen=null;render(true)}else if(t.id==='chex'){UI.chartEx=t.value;render(true)}else if(t.id==='chw'){UI.chartW=t.value;render(true)}else if(t.id==='wbsel'){UI.wbWeek=t.value;render(true)}
   else if(t.dataset.swap){if(t.value==='__eigene'){UI.swapCustom=t.dataset.swap;render(true);setTimeout(()=>document.getElementById('swapname')?.focus(),0)}else doSwap(t.dataset.swap,t.value)}
   else if(t.id==='hunit'&&ready()){const v=+t.value;setDay(UI.hd,{unit:okU(v)?v:null});toast(okU(v)?`${PLAN[v].t} für ${fD(UI.hd)} gewählt.`:'Keine Einheit an diesem Tag.');render(true)}
   else if(t.id==='wt'&&ready()){setDay(UI.hd,{wt:WT[t.value]?t.value:'hund'});render(true)}
