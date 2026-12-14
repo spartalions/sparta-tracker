@@ -348,7 +348,7 @@ const exP=(e,s)=>{const p=phase(s);return{...e,s:p.sets?Math.min(p.sets,e.s):e.s
 const S={days:{},measures:{},sets:{},kost:{}};
 let MODE='loading',SYNC='init',FB=null,USER=null,unsub=[],pend=false,instPrompt=null,confirmDel=false;
 const LK='spartaner-tracker-v1',FBV='12.17.1';
-const APP_VERSION='20261214.1';
+const APP_VERSION='20261214.2';
 const UI={ed:today(),fq:'',fsel:null,fe:null,rz:null,rq:'',mls:null,mlu:null,extra:{},addOpen:false,addCustom:false,wbWeek:null,tab:'start',hd:today(),td:today(),tday:null,skipOpen:false,fb:[],draft:{},chartEx:'bank',swap:{},swapOpen:null,swapCustom:null,chartW:'steps'};
 function loadLocal(){try{const j=JSON.parse(localStorage.getItem(LK)||'{}');for(const k of['days','measures','sets','kost'])S[k]=j[k]||{}}catch(e){}}
 function saveLocal(){try{localStorage.setItem(LK,JSON.stringify(S))}catch(e){}}
@@ -1284,11 +1284,22 @@ function fastMin(d){const a=fastStart(addD(d,-1)),b=firstMeal(d);if(!a||!b)retur
 function recentInfo(){const c=nc();if(c.rec)return c.rec;const cnt={},last={};
   for(const x of Object.values(S.days))for(const e of dayFood(x)){cnt[e.i]=(cnt[e.i]||0)+1;const L=last[e.i];if(!L||x.date>L.d||(x.date===L.d&&(e.t||'')>(L.t||'')))last[e.i]={d:x.date,t:e.t,g:e.g,u:e.u}}
   const ids=Object.keys(cnt).filter(id=>food(id)).sort((a,b)=>(last[a].d<last[b].d?1:last[a].d>last[b].d?-1:0)||cnt[b]-cnt[a]);return c.rec={ids,last,cnt}}
-function fSearch(q,opt={}){const w=nrm(q).split(/[^a-z0-9]+/).filter(Boolean);if(!w.length)return[];const rc=recentInfo().ids;
+// Suche: verträgt deutsche Wortformen (Plural, Endungen: "gekochte Eier" findet "Ei, hart gekocht"), Füllwörter und Mengenangaben wie "200 g".
+const STOP=new Set(['mit','und','ohne','von','vom','der','die','das','den','dem','ein','eine','einen','aus','in','im','am','g','kg','ml','l','gr','gramm','stuck','stk']);
+const qTok=q=>nrm(q).split(/[^a-z0-9]+/).filter(t=>t&&!STOP.has(t)&&!/^\d+([.,]\d+)?(g|kg|ml|l)?$/.test(t));
+function stems(t){const out=[];for(const x of['innen','ern','en','er','es','em','e','n','s'])if(t.length>x.length+1&&t.endsWith(x)){const st=t.slice(0,-x.length);if(!out.includes(st))out.push(st)}return out}
+function tokScore(t,n,a,nc2){const W=v=>new RegExp('(^|[^a-z0-9])'+v+'([^a-z0-9]|$)'),S=v=>new RegExp('(^|[^a-z0-9])'+v);let b=0;const up=x=>{if(x>b)b=x};
+  if(W(t).test(n))up(n.startsWith(t)?7.5:7);else if(n.startsWith(t))up(5);else if(S(t).test(n))up(4.5);
+  if(W(t).test(a))up(6);else if(S(t).test(a))up(3);
+  if(!b){if(n.includes(t)||nc2.includes(t))up(2);else if(a.includes(t))up(1)}
+  for(const st of stems(t)){if(W(st).test(n))up(n.startsWith(st)?6.5:6);else if(st.length>=4){if(n.startsWith(st))up(4.5);else if(S(st).test(n))up(4);else if(n.includes(st)||nc2.includes(st))up(1.5)}else if(S(st).test(n))up(2.5);
+    if(W(st).test(a))up(5);else if(S(st).test(a))up(st.length>=4?2.5:2);else if(st.length>=4&&a.includes(st))up(.8)}
+  return b}
+function fSearch(q,opt={}){const w=qTok(q);if(!w.length)return[];const rc=recentInfo().ids;
   const all=[...Object.keys(FOODS).map(food),...Object.keys(S.kost||{}).map(kostFood).filter(Boolean)],out=[];
   for(const F of all){if(opt.noRez&&(F.typ==='rez'||F.typ==='eigenrez'))continue;const n=nrm(F.n),a=nrm(F.al),nc2=n.replace(/[^a-z0-9]/g,'');let s=0,ok=true;
-    for(const t of w){const re=new RegExp('(^|[^a-z0-9])'+t);if(n.startsWith(t))s+=6;else if(re.test(n))s+=4;else if(re.test(a))s+=3;else if(n.includes(t)||nc2.includes(t))s+=2;else if(a.includes(t))s+=1;else{ok=false;break}if(new RegExp('(^|[^a-z0-9])'+t+'([^a-z0-9]|$)').test(n))s+=2}
-    if(!ok)continue;const ri=rc.indexOf(F.id);if(ri>=0)s+=Math.max(1,4-ri*.1);if(F.typ!=='db')s+=.6;s-=n.length/250;out.push([s,F])}
+    for(const t of w){const sc=tokScore(t,n,a,nc2);if(!sc){ok=false;break}s+=sc}
+    if(!ok)continue;const ri=rc.indexOf(F.id);if(ri>=0)s+=Math.max(1,4-ri*.1);if(F.typ==='eigen'||F.typ==='eigenrez'||F.ov)s+=.6;s-=n.length/250;out.push([s,F])}
   return out.sort((x,y)=>y[0]-x[0]).slice(0,opt.max||14).map(x=>x[1])}
 const unitG=(F,u)=>u>=0&&F?.u?.[u]?+F.u[u][1]:1;
 function pickDefaults(F){const L=recentInfo().last[F.id];let u=-1,n=100;
@@ -1346,7 +1357,7 @@ function vFast(d){const x=S.days[d]||{},isT=d===today(),ls=fastStart(addD(d,-1))
   return h+'</section>'}
 const fItem=(F,act='fpick')=>{const v=fv(F);return`<button class="fit" data-act="${act}" data-v="${esc(F.id)}"><b>${esc(F.n)}</b><span>${esc(F.cat)}</span><span class="n">${fK(v.k)}<small> kcal</small><br><small>${n1(v.p)} g E</small></span></button>`};
 const mlBtn=M=>{const T=mealTot(M.it);return`<button class="fit" data-act="mlpick" data-v="${esc(M.id)}"><b>${esc(M.n)}</b><span>Gespeicherte Mahlzeit · ${M.it.length} Teile</span><span class="n">${fK(T.k)}<small> kcal</small><br><small>${fK(T.p)} g E</small></span></button>`};
-function fResHtml(){const q=UI.fq||'',d=UI.ed;if(q.trim().length>=2){const w=nrm(q).split(/[^a-z0-9]+/).filter(Boolean),ML=meals().filter(M=>w.every(t=>nrm(M.n).includes(t))),R=fSearch(q);
+function fResHtml(){const q=UI.fq||'',d=UI.ed;if(q.trim().length>=2){const w=qTok(q),ML=w.length?meals().filter(M=>{const n=nrm(M.n);return w.every(t=>tokScore(t,n,'',n.replace(/[^a-z0-9]/g,'')))}):[],R=fSearch(q);
     return ML.length||R.length?`<div class="fres">${ML.map(mlBtn).join('')}${R.map(F=>fItem(F)).join('')}</div>${R.length?`<p class="small mut" style="margin:6px 0 0">Lebensmittel: Werte pro 100 g${ML.length?', Mahlzeiten: gesamt':''}.</p>`:''}`:`<p class="small mut">Nichts gefunden. Leg es unten unter „Eigene Lebensmittel“ mit den Werten vom Etikett an.</p>`}
   const ML=meals();let h0='';if(ML.length)h0=`<p class="small mut" style="margin:10px 0 4px">Gespeicherte Mahlzeiten</p><div class="chips">${ML.map(M=>`<button class="chip" data-act="mlpick" data-v="${esc(M.id)}">${esc(M.n)} · ${fK(mealTot(M.it).k)} kcal</button>`).join('')}</div>`;
   const rc=recentInfo().ids.slice(0,10),y=S.days[addD(d,-1)],cur=new Set(dayFood(S.days[d]).map(e=>e.m)),cp=Object.keys(MEALS).filter(m=>!cur.has(m)&&dayFood(y).some(e=>e.m===m));let h=h0;
