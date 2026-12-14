@@ -348,7 +348,7 @@ const exP=(e,s)=>{const p=phase(s);return{...e,s:p.sets?Math.min(p.sets,e.s):e.s
 const S={days:{},measures:{},sets:{},kost:{}};
 let MODE='loading',SYNC='init',FB=null,USER=null,unsub=[],pend=false,instPrompt=null,confirmDel=false;
 const LK='spartaner-tracker-v1',FBV='12.17.1';
-const APP_VERSION='20261214.2';
+const APP_VERSION='20261214.3';
 const UI={ed:today(),fq:'',fsel:null,fe:null,rz:null,rq:'',mls:null,mlu:null,extra:{},addOpen:false,addCustom:false,wbWeek:null,tab:'start',hd:today(),td:today(),tday:null,skipOpen:false,fb:[],draft:{},chartEx:'bank',swap:{},swapOpen:null,swapCustom:null,chartW:'steps'};
 function loadLocal(){try{const j=JSON.parse(localStorage.getItem(LK)||'{}');for(const k of['days','measures','sets','kost'])S[k]=j[k]||{}}catch(e){}}
 function saveLocal(){try{localStorage.setItem(LK,JSON.stringify(S))}catch(e){}}
@@ -549,12 +549,18 @@ const hasWatch=d=>{for(let i=0;i<=14;i++){const x=S.days[addD(d,-i)];if(typeof x
 function chPool(d,r){const R=RANKS[r],w=dow(d),hw=hasWatch(d);return CH.filter(c=>(!c.from||d>=c.from)&&(!c.wd||w<=5)&&(!c.wdNext||w<=4||w===7)&&(!c.watch||hw)&&(!c.hab||!R.habs.includes(c.hab)))}
 function chSeq(d,excl){const P=chPool(d,rankAt(d)),s=hsh(d)%P.length,out=[];for(let k=0;k<P.length;k++){const c=P[(s+k)%P.length];if(c.id!==excl)out.push(c)}return out}
 const chIdRaw=d=>{const x=S.days[d]||{};return x.ch?.id||chSeq(d,null)[(x.ch?.rr||0)%Math.max(1,chSeq(d,null).length)]?.id};
-function dayCh(d){const x=S.days[d]||{},r=rankAt(d),R=RANKS[r],y=addD(d,-1);let c=x.ch?.id&&CH.find(q=>q.id===x.ch.id);
+function dayCh(d){const x=S.days[d]||{},y=addD(d,-1);let c=x.ch?.id&&CH.find(q=>q.id===x.ch.id);const r=c&&typeof x.ch.r==='number'?x.ch.r:rankAt(d),R=RANKS[r];
   if(!c){const seq=chSeq(d,y>=START.date?chIdRaw(y):null);c=seq[(x.ch?.rr||0)%seq.length]}
-  const goal=c.goal?c.goal(r,R,d):null,val=c.val?c.val(x):null,auto=goal!=null&&val>=goal;return{...c,text:c.t(r,R,d),goal,val,auto,done:!!x.ch?.done||auto,rr:x.ch?.rr||0}}
+  const goal=c.goal?c.goal(r,R,d):null,val=c.val?c.val(x):null,auto=goal!=null&&val>=goal;return{...c,text:c.t(r,R,d),goal,val,auto,done:!!x.ch?.done||auto,rr:x.ch?.rr||0,r,pin:!!x.ch?.id}}
+// Angezeigte Challenges festschreiben, damit sie sich nicht mehr ändern (nur heute und die laufende Woche).
+let PIN=null;
+function pinCh(d){if(!ready()||PIN||d!==today())return;const m=monday(d),w=weekCh(m),c=dayCh(d);if(w.pin&&c.pin)return;
+  PIN=setTimeout(()=>{PIN=null;if(!ready()||d!==today())return;if(!S.days[m]?.wch?.id)setDay(m,{wch:{id:w.id,r:w.r}});const cur=S.days[d]?.ch||{};if(!cur.id)setDay(d,{ch:{...cur,id:c.id,r:c.r}})},0)}
 function wkPick(m){const r=rankAt(m<START.date?START.date:m),R=RANKS[r],end=addD(m,6)<today()?addD(m,6):today();return WCH.filter(c=>(!c.from||m>=c.from)&&(!c.watch||hasWatch(end))&&(!c.hab||!R.habs.includes(c.hab)))}
-function weekCh(m){const r=rankAt(m<START.date?START.date:m),P=wkPick(m),pm=addD(m,-7),pP=pm>=monday(START.date)?wkPick(pm):null,prev=pP?pP[hsh('w'+pm)%pP.length].id:null,s=hsh('w'+m)%P.length;
-  let c=P[s];if(c.id===prev)c=P[(s+1)%P.length];const D=wDays(m).map(d=>S.days[d]||{}),goal=c.goal(r,m),val=c.val(D,m);return{...c,text:c.t(r,m),goal,val,done:val>=goal}}
+// Einmal angezeigt, wird die Wochen-Challenge am Montag gespeichert (days[Montag].wch) und bleibt bis Sonntag, auch wenn sich Rang oder Watch-Daten ändern.
+function weekCh(m){const x=S.days[m]||{},pin=x.wch?.id&&WCH.find(q=>q.id===x.wch.id),r=pin&&typeof x.wch.r==='number'?x.wch.r:rankAt(m<START.date?START.date:m);let c=pin;
+  if(!c){const P=wkPick(m),pm=addD(m,-7),pP=pm>=monday(START.date)?wkPick(pm):null,prev=pP?(S.days[pm]?.wch?.id||pP[hsh('w'+pm)%pP.length].id):null,s=hsh('w'+m)%P.length;
+    c=P[s];if(c.id===prev)c=P[(s+1)%P.length]}const D=wDays(m).map(d=>S.days[d]||{}),goal=c.goal(r,m),val=c.val(D,m);return{...c,text:c.t(r,m),goal,val,done:val>=goal,r,pin:!!pin}}
 const TITLES=[[0,'Namenlos'],[100,'Bekannt in Sparta'],[300,'Gefeiert'],[700,'Held'],[1500,'Legende'],[3000,'Unsterblich']];
 let FC=null;
 function fame(){if(FC)return FC;const t=today(),ev=[];let dRun=0,dMax=0,nD=0,nW=0,wRun=0,wMax=0,nRec=0;const cats=new Set();
@@ -585,7 +591,8 @@ function vChallenges(d){const c=dayCh(d),w=weekCh(monday(d)),isT=d===today(),pro
   let h=`<section class="card chc"><div class="row" style="justify-content:space-between"><p class="eyebrow mut">Tages-Challenge · ${esc(CHC[c.c])}</p><span class="pill">+${c.p} Ruhm</span></div><p class="cht${c.done?' ok':''}">${c.done?'✓ ':''}${esc(c.text)}</p>`;
   if(c.goal!=null&&!c.done)h+=c.goal>1?prog(c.val,c.goal,c.u):`<p class="small mut" style="margin:0">Hakt sich selbst ab: ${esc(c.u)}.</p>`;
   h+=`<div class="row" style="margin-top:8px">${c.auto?`<span class="small" style="color:var(--good);font-weight:600">Geschafft, automatisch erkannt</span>`:`<button class="btn ${c.done?'':'p'} sm" data-act="chdone"${dis()}>${c.done?'Doch nicht geschafft':'Geschafft'}</button>`}${isT&&!c.done&&!c.rr?`<button class="btn sm" data-act="chroll"${dis()}>Neu würfeln</button>`:''}</div>`;
-  h+=`<div class="wch"><div class="row" style="justify-content:space-between"><p class="eyebrow mut">Wochen-Challenge</p><span class="pill">+${w.p} Ruhm</span></div><p class="cht sm${w.done?' ok':''}">${w.done?'✓ ':''}${esc(w.text)}</p>${w.done?'':prog(w.val,w.goal,w.u)}</div>`;
+  pinCh(d);
+  h+=`<div class="wch"><div class="row" style="justify-content:space-between"><p class="eyebrow mut">Wochen-Challenge · bis ${esc(fD(addD(monday(d),6)))}</p><span class="pill">+${w.p} Ruhm</span></div><p class="cht sm${w.done?' ok':''}">${w.done?'✓ ':''}${esc(w.text)}</p>${w.done?'':prog(w.val,w.goal,w.u)}</div>`;
   return h+`<p class="small mut" style="margin:8px 0 0">Nur Bonus: Ruhm zählt nicht für den Rang, Auslassen kostet nichts.</p></section>`}
 function vFame(){const F=fame(),n=F.next,prev=TITLES[F.ti][0];
   let h=`<section class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Ruhm</h3><span class="pill">${esc(F.title)}</span></div><p class="fame"><b>${F.total.toLocaleString('de-DE')}</b> Ruhm</p>`;
@@ -1150,7 +1157,7 @@ const A={
   wbopen:b=>{UI.wbWeek=b.dataset.v;go('fortschritt');setTimeout(()=>document.getElementById('wb')?.scrollIntoView({behavior:'smooth',block:'start'}),60)},
   wbseen:b=>{try{localStorage.setItem(WBK,b.dataset.v)}catch(e){}toast('Bericht abgehakt. Unter Fortschritt findest du ihn jederzeit.');render(true)},
   chdone:()=>{const d=UI.hd,c=dayCh(d),cur=S.days[d]?.ch||{};if(c.auto)return;setDay(d,{ch:{...cur,id:c.id,done:!cur.done}});if(cur.done)toast('Zurückgenommen');render(true)},
-  chroll:()=>{const d=today(),cur=S.days[d]?.ch||{};if(cur.rr||cur.done)return;const y=addD(d,-1),seq=chSeq(d,y>=START.date?chIdRaw(y):null);setDay(d,{ch:{...cur,rr:1,id:seq[1%seq.length].id}});toast('Neue Challenge gewürfelt. Das war der einzige Wurf für heute.');render(true)},
+  chroll:()=>{const d=today(),cur=S.days[d]?.ch||{};if(cur.rr||cur.done)return;const y=addD(d,-1),seq=chSeq(d,y>=START.date?chIdRaw(y):null);setDay(d,{ch:{...cur,rr:1,id:seq[1%seq.length].id,r:typeof cur.r==='number'?cur.r:rankAt(d)}});toast('Neue Challenge gewürfelt. Das war der einzige Wurf für heute.');render(true)},
   clnext:()=>showCele(),
   addopen:()=>{UI.addOpen=true;UI.addCustom=false;render(true);setTimeout(()=>document.getElementById('addsel')?.focus(),0)},
   addclose:()=>{UI.addOpen=false;UI.addCustom=false;render(true)},
