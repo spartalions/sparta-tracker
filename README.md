@@ -99,6 +99,13 @@ Wenn wir die App ändern, bekommst du von mir neue Dateien, meistens `index.html
 - **Küche zu:** nach der letzten Mahlzeit stempeln. Die App misst, wie lange du bis zum Frühstück nichts isst, und hakt im Tagesbefehl „Küche zu“ ab.
 - **Auswertung:** Balken der letzten 7 Tage, Eiweißtage, Energiebilanz im Vergleich zum Gewichtstrend, im Wochenbericht ein eigener Abschnitt **Ernährung**. Dazu Ernährungs-Challenges und Meilensteine.
 
+## Claudes Wochenbericht
+
+- **Was passiert:** Nach Änderungen legt die App eine Kopie aller Daten als `daten.json` in das private Repo `spartalions/sparta-daten`, gebündelt und höchstens alle 3 Minuten. Jeden Montag gegen 4:40 Uhr wertet Claude die Vorwoche aus und schreibt `bericht.json` und `berichte/<Montag>.json` ins selbe Repo.
+- **Anzeige:** Montags steht der Bericht ganz oben auf **Start**, alle Berichte stehen unter **Fortschritt → Claudes Wochenberichte**. Abgeholte Berichte landen in deinem Firebase-Konto und sind damit auf allen Geräten sichtbar.
+- **Einrichten:** Reiter **Rang** (Ziele) → Karte **Claudes Wochenbericht** → fine-grained GitHub-Token einfügen → **Speichern und testen**. Der Token braucht nur Zugriff auf `sparta-daten` mit „Contents: Read and write“.
+- **Sicherheit:** Der Token liegt nur auf dem Gerät, auf dem du ihn eingibst. Die App sichert nicht, wenn das Repo öffentlich ist, und überschreibt die Sicherung nicht, wenn auf dem Gerät deutlich weniger Daten geladen sind als zuletzt gesichert.
+
 ## Apple Watch verbinden
 
 Web-Apps dürfen nicht direkt in Apple Health lesen. Ein Kurzbefehl auf dem iPhone holt deshalb Schritte, Puls, Ruhepuls, Trainingsminuten und aktive Kalorien und öffnet damit die App. Die genaue Anleitung und den fertigen Link findest du in der App unter **Zahnrad → Apple Watch**.
