@@ -193,6 +193,11 @@ body.t-on main{padding-bottom:calc(190px + env(safe-area-inset-bottom))}body.t-o
 .fl li>button{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:8px;align-items:center;width:100%;text-align:left;background:none;border:0;padding:8px 0;font:inherit;color:inherit;cursor:pointer;min-height:50px}
 .fl li>button .n{font:700 19px/1 "Barlow Condensed",sans-serif}
 .fl li.own{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 0}.fl li.ing{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px 0}.fl li.ing input{min-height:38px}
+.rep{border-color:var(--bz);box-shadow:inset 0 0 0 1px var(--bz)}.rep>.eyebrow{color:var(--bz);font-weight:700}
+.rnums{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin:6px 0}.rnums>div{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px;display:grid;gap:2px}.rnums b{font:700 20px/1.1 "Barlow Condensed",sans-serif}
+.rlist{margin:0;padding-left:18px;display:grid;gap:4px}.eyebrow.good{color:var(--good)}.eyebrow.bad{color:var(--red)}
+.rgoal{margin:12px 0 0;padding:10px 12px;border-radius:10px;background:var(--bg);border-left:4px solid var(--bz)}
+.rwake{margin:14px 0 0;font:700 21px/1.25 "Barlow Condensed",sans-serif;letter-spacing:.01em}
 .ft{font-size:14px}.ft th,.ft td{padding:6px 4px}.ft th{font-size:12.5px;color:var(--mut);font-weight:600}
 .bars7{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;height:130px}
 .b7{display:grid;grid-template-rows:minmax(0,1fr) auto;gap:4px;text-align:center;font-size:12px;color:var(--mut)}
@@ -234,7 +239,7 @@ const PLAN={
  {id:'deadbug',n:'Dead Bug oder Pallof Press (je Seite)',s:2,lo:10,hi:12,rir:'–',p:'1 min',k:'bw',m:'Rumpf'}]},
 3:{t:'Ganzkörper + Kondition',f:'Volumen',cardio:'danach 12–20 min Kondition und 15 min locker Rad',ex:[
  {id:'schraeg_kh',n:'Schrägbankdrücken Kurzhantel',s:3,lo:8,hi:12,rir:'2',p:'2 min',k:'kh',m:'Brust'},
- {id:'klimmzug',n:'Klimmzüge',s:3,lo:6,hi:10,rir:'2',p:'2 min',k:'m',m:'Rücken',hint:'Unterstützung an der Maschine als Minus-kg eintragen, z. B. −30. Latzug gemacht? Dann über „Tauschen“ eintragen, sonst zählt es als Klimmzug.'},
+ {id:'klimmzug',n:'Klimmzüge',s:3,lo:6,hi:10,rir:'2',p:'2 min',k:'m',m:'Rücken',hint:'Ohne Hilfe: 0 kg eintragen, nur das zählt als freier Klimmzug für Meilensteine und Prüfungen. Unterstützung an der Maschine als Minus-kg, z. B. −30. Latzug gemacht? Dann über „Tauschen“ eintragen.'},
  {id:'bss',n:'Bulgarian Split Squat (je Bein)',s:2,lo:8,hi:12,rir:'2',p:'90 s',k:'kh',m:'Quadrizeps'},
  {id:'seit_kh',n:'Seitheben Kurzhantel (Supersatz)',s:3,lo:12,hi:20,rir:'1',p:'1 min',k:'kh',m:'Schulter seitlich'},
  {id:'facepull',n:'Face Pulls (Supersatz)',s:3,lo:12,hi:20,rir:'1',p:'1 min',k:'m',m:'Schulter hinten'}]},
@@ -281,17 +286,19 @@ const WT={hund:'Mit Hund',allein:'Spaziergang allein',rad:'Rad oder Heimtrainer'
 const HABN=Object.fromEntries(HAB);
 const RANKS=[null,
  {n:'Rekrut',sub:'Schüler der Agoge',pr:{d:20,s:10,t:['p1_20','wk_2']},tol:Infinity,walk:30,we:45,push:10,joker:2,up:null,mini:9,habs:['krea'],noSkip:false},
- {n:'Hoplit',sub:'Soldat in der Phalanx',pr:{d:40,s:15,t:['p1_35','waist_105','bench_120']},tol:4,walk:35,we:50,push:25,joker:1,up:'05:45',mini:1,habs:['krea','vit'],noSkip:false},
+ {n:'Hoplit',sub:'Soldat in der Phalanx',pr:{d:40,s:15,t:['p1_35','waist_105','bench_70']},tol:4,walk:35,we:50,push:25,joker:1,up:'05:45',mini:1,habs:['krea','vit'],noSkip:false},
  {n:'Lochagos',sub:'Offizier',pr:{d:60,s:20,t:['wk_85','waist_98','pull_3','p1_50']},tol:3,walk:40,we:55,push:40,joker:1,up:'05:40',mini:0,habs:['krea','vit','kitchen'],noSkip:false},
  {n:'Polemarch',sub:'Feldherr',pr:{d:100,s:30,t:['waist_915','pull_8','p3_100','squat_bw']},tol:2,walk:40,we:55,push:60,joker:0,up:'05:40',mini:0,habs:['krea','vit','kitchen','protein','hand'],noSkip:true},
  {n:'Einer der 300',sub:'Elite',pr:null,tol:1,walk:45,we:60,push:100,joker:0,up:'05:40',mini:0,habs:['krea','vit','kitchen','protein','hand','shake','sleep'],noSkip:true}];
 const jokersUsed=(d,excl)=>{let c=0;for(let q=monday(d);q<=d;q=addD(q,1))if(S.days[q]?.joker&&!(excl&&q===d))c++;return c};
 let GC=null,NC=null;
 const bestTest=(k,d)=>{let b=0;for(const[x,v]of Object.entries(S.days))if(x<=d&&v&&v.test&&typeof v.test[k]==='number')b=Math.max(b,v.test[k]);return b};
-const bestPull=d=>{let b=bestTest('pull',d);for(const x of Object.values(S.sets))if(x.ex==='klimmzug'&&x.date<=d)for(const z of x.sets||[])if((z.kg||0)>=0)b=Math.max(b,z.r||0);return b};
+// Nur Sätze ohne Gewicht zählen als freie Klimmzüge: negative kg = Maschinenhilfe, positive kg = Latzug oder Hilfe.
+const freePull=z=>!(+z?.kg);
+const bestPull=d=>{let b=bestTest('pull',d);for(const x of Object.values(S.sets))if(x.ex==='klimmzug'&&x.date<=d)for(const z of x.sets||[])if(freePull(z))b=Math.max(b,z.r||0);return b};
 const minWeek=d=>{let m=Infinity;for(const[x]of weightPts())if(x<=d){const a=avgRange(addD(x,-6),x);if(a&&a.n>=3)m=Math.min(m,a.a)}return m};
 const lastMeas=(k,d)=>measPts(k).filter(p=>p[0]<=d).pop()[1];
-const benchRatio=d=>{const h=histEx('bank').filter(x=>x.date<=d);if(h.length<2)return 1;const b=x=>Math.max(0,...(x.sets||[]).map(z=>e1(z.kg,z.r)));const f=b(h[0]);return f>0?Math.max(...h.map(b))/f:1};
+const benchBest=d=>{let b=0;for(const x of histEx('bank'))if(x.date<=d)for(const z of x.sets||[])if((z.r||0)>=5&&(+z.kg||0)>b)b=+z.kg;return b};
 const lastWAt=d=>{const p=weightPts().filter(x=>x[0]<=d).pop();return p?p[1]:START.weight};
 const squatBW=d=>{for(const x of histEx('kniebeuge'))if(x.date<=d)for(const z of x.sets||[])if((z.r||0)>=5&&(z.kg||0)>=lastWAt(x.date))return 1;return 0};
 const TESTS={
@@ -306,10 +313,10 @@ const TESTS={
  waist_105:{l:'Taille höchstens 105 cm',v:d=>lastMeas('waist',d),g:105,u:'cm',low:1},
  waist_98:{l:'Taille höchstens 98 cm',v:d=>lastMeas('waist',d),g:98,u:'cm',low:1},
  waist_915:{l:'Taille höchstens 91,5 cm',v:d=>lastMeas('waist',d),g:91.5,u:'cm',low:1},
- bench_120:{l:'Bankdrücken +20 % zum ersten Eintrag',v:benchRatio,g:1.2,u:'%'},
+ bench_70:{l:'Bankdrücken 70 kg × 5 Wdh. (Langhantel)',v:benchBest,g:70,u:'kg'},
  squat_bw:{l:'Kniebeuge 5 Wdh. mit deinem Körpergewicht',v:squatBW,g:1,u:'bool'}};
 const tOk=(id,d)=>{const T=TESTS[id],v=T.v(d);return T.low?v<=T.g:v>=T.g};
-const tVal=(id,d)=>{const T=TESTS[id],v=T.v(d);if(T.u==='bool')return'noch nicht';if(T.u==='%')return`jetzt ${sg((v-1)*100)} %`;if(!isFinite(v))return'noch kein Wochenschnitt';return`jetzt ${n1(v)} ${T.u}`};
+const tVal=(id,d)=>{const T=TESTS[id],v=T.v(d);if(T.u==='bool')return'noch nicht';if(id==='bench_70'&&!v)return'noch kein Satz mit 5 Wdh.';if(id==='bench_70')return`bisher ${n1(v)} kg mit mindestens 5 Wdh.`;if(T.u==='%')return`jetzt ${sg((v-1)*100)} %`;if(!isFinite(v))return'noch kein Wochenschnitt';return`jetzt ${n1(v)} ${T.u}`};
 const FZ=['Winterfeldzug','Marsch der Agoge','Frühjahrsoffensive','Feldzug von Plataiai','Marsch nach Olympia','Sommerfeldzug','Hitze der Thermopylen','Feldzug der Hopliten','Erntefeldzug','Herbstmarsch','Sturmfeldzug','Feldzug der 300'];
 const ymOf=d=>d.slice(0,7);
 function feldzug(ym){const[y,m]=ym.split('-').map(Number),dim=new Date(y,m,0).getDate(),first=`${ym}-01`,last=`${ym}-${pad(dim)}`,from=first<START.date?START.date:first;
@@ -345,16 +352,16 @@ const phase=s=>{const w=weekNo(s);return w<=2?{w,l:'Einstieg',sets:2,rir:'3–4'
 const exP=(e,s)=>{const p=phase(s);return{...e,s:p.sets?Math.min(p.sets,e.s):e.s,rir:p.rir||e.rir}};
 
 // ---------- Daten ----------
-const S={days:{},measures:{},sets:{},kost:{}};
+const S={days:{},measures:{},sets:{},kost:{},berichte:{}};
 let MODE='loading',SYNC='init',FB=null,USER=null,unsub=[],pend=false,instPrompt=null,confirmDel=false;
 const LK='spartaner-tracker-v1',FBV='12.17.1';
-const APP_VERSION='20261214.3';
+const APP_VERSION='20261215.1';
 const UI={ed:today(),fq:'',fsel:null,fe:null,rz:null,rq:'',mls:null,mlu:null,extra:{},addOpen:false,addCustom:false,wbWeek:null,tab:'start',hd:today(),td:today(),tday:null,skipOpen:false,fb:[],draft:{},chartEx:'bank',swap:{},swapOpen:null,swapCustom:null,chartW:'steps'};
-function loadLocal(){try{const j=JSON.parse(localStorage.getItem(LK)||'{}');for(const k of['days','measures','sets','kost'])S[k]=j[k]||{}}catch(e){}}
+function loadLocal(){try{const j=JSON.parse(localStorage.getItem(LK)||'{}');for(const k of['days','measures','sets','kost','berichte'])S[k]=j[k]||{}}catch(e){}}
 function saveLocal(){try{localStorage.setItem(LK,JSON.stringify(S))}catch(e){}}
 function localData(){try{return JSON.parse(localStorage.getItem(LK)||'{}')}catch(e){return{}}}
 const localCount=()=>{const j=localData();return['days','measures','sets'].reduce((a,k)=>a+Object.keys(j[k]||{}).length,0)};
-function put(col,key,obj){GC=null;UC=null;FC=null;NC=null;
+function put(col,key,obj){GC=null;UC=null;FC=null;NC=null;if(col!=='berichte')ghDirty();
   if(obj===null)delete S[col][key];else S[col][key]=obj;
   if(MODE==='cloud'&&FB&&USER){const r=FB.fs.doc(FB.db,'users',USER.uid,col,key);(obj===null?FB.fs.deleteDoc(r):FB.fs.setDoc(r,obj)).catch(e=>toast('Speichern fehlgeschlagen: '+(e.code||'unbekannt')))}
   else saveLocal();
@@ -380,6 +387,7 @@ async function initData(){
         S[col]=o;seen.add(col);SYNC=snap.metadata.fromCache?'offline':'synced';
         if(seen.size===3&&MODE!=='cloud'){clearTimeout(t);MODE='cloud';render(true)}else if(MODE==='cloud')render();
       },e=>{SYNC='error';toast('Sync-Fehler: '+(e.code||'unbekannt'));render(true)}));
+      unsub.push(fs.onSnapshot(fs.collection(db,'users',u.uid,'berichte'),snap=>{const o={};snap.forEach(d=>{o[d.id]=d.data()});S.berichte=o;if(MODE==='cloud')render()},()=>{}));
       unsub.push(fs.onSnapshot(fs.collection(db,'users',u.uid,'kost'),snap=>{const o={};snap.forEach(d=>{o[d.id]=d.data()});S.kost=o;NC=null;if(MODE==='cloud')render()},()=>{}));
     });
   }catch(e){clearTimeout(t);goLocal('sdkfail')}
@@ -580,7 +588,7 @@ const TROPH=[
  ['Reiter','10 Stunden auf dem Rad','s',{i:'bike'},F=>Math.floor(F.radT/60),10,'Stunden'],['Wanderer','15.000 Schritte an einem Tag','g',{i:'feet'},F=>F.maxSteps,15000,'Schritte'],
  ['Held von Sparta','700 Ruhm gesammelt','g',{i:'laurel'},F=>F.total,700,'Ruhm'],['Legende','1.500 Ruhm gesammelt','l',{i:'crown'},F=>F.total,1500,'Ruhm'],['Unsterblich','3.000 Ruhm gesammelt','l',{i:'flame'},F=>F.total,3000,'Ruhm']];
 function msList(){const s=sessions(),W=weeks(),full=W.some(x=>x.done+x.mini>=5),minW=Math.min(...W.map(x=>x.avg??99)),wa=measPts('waist').pop()[1],g=game(),fzw=fzList().filter(f=>f.won).length,F=fame(),lost=Math.max(0,START.weight-minW);
-  let pull=0;for(const x of histEx('klimmzug'))for(const z of x.sets||[])if((z.kg||0)>=0)pull=Math.max(pull,z.r||0);const wd=Math.max(0,START.waist-wa),k=kfaNow();
+  let pull=0;for(const x of histEx('klimmzug'))for(const z of x.sets||[])if(freePull(z))pull=Math.max(pull,z.r||0);const wd=Math.max(0,START.waist-wa),k=kfaNow();
   return[['Training',[['Erste Einheit','Die erste Einheit ist geschafft','b',{i:'dumbbell'},s,1,'Einheit'],['Volle Woche','Alle 5 Einheiten in einer Woche','s',{t:'5/5'},full?1:0,1,''],['10 Einheiten','Zehn Einheiten absolviert','b',{t:'10'},s,10,'Einheiten'],['25 Einheiten','25 Einheiten absolviert','s',{t:'25'},s,25,'Einheiten'],['50 Einheiten','50 Einheiten absolviert','g',{t:'50'},s,50,'Einheiten'],['100 Einheiten','100 Einheiten absolviert','l',{t:'100'},s,100,'Einheiten']]],
    ['Rang und Ehre',[['Erster Wochensieg','Eine Woche ohne Verstoß','b',{i:'cup'},g.wins,1,''],['Monatsehre','4 Wochensiege in Folge','s',{i:'laurel'},g.honor,1,''],['Erster Feldzug','Einen Monats-Feldzug gewonnen','s',{i:'sword'},fzw,1,''],['Feldherr','5 Feldzüge gewonnen','g',{i:'sword'},fzw,5,'Feldzüge'],['Hoplit','Rang Hoplit erreicht','b',{i:'shield'},g.maxR>=2?1:0,1,''],['Lochagos','Rang Lochagos erreicht','s',{i:'helmet'},g.maxR>=3?1:0,1,''],['Polemarch','Rang Polemarch erreicht','g',{i:'helmet'},g.maxR>=4?1:0,1,''],['Einer der 300','Den höchsten Rang erreicht','l',{t:'300'},g.maxR>=5?1:0,1,'']]],
    ['Körper',[['−2 kg','Wochenschnitt 2 kg unter dem Start','b',{i:'down'},+lost.toFixed(1),2,'kg',`${n1(lost)} von 2 kg weniger`],['−5 kg','Wochenschnitt 5 kg unter dem Start','s',{i:'down'},+lost.toFixed(1),5,'kg',`${n1(lost)} von 5 kg weniger`],['−10 kg','Wochenschnitt 10 kg unter dem Start','g',{i:'down'},+lost.toFixed(1),10,'kg',`${n1(lost)} von 10 kg weniger`],['85 kg','Wochenschnitt bei 85 kg','l',{t:'85'},+lost.toFixed(1),+(START.weight-85).toFixed(1),'kg',`jetzt ${n1(curWeight())} kg`],['Taille 105','Taille unter 105 cm','b',{i:'tape'},+wd.toFixed(1),START.waist-104.9,'cm',`jetzt ${n1(wa)} cm`],['Taille 100','Taille unter 100 cm','s',{i:'tape'},+wd.toFixed(1),START.waist-99.9,'cm',`jetzt ${n1(wa)} cm`],['Taille 91,5','Taille unter 91,5 cm, gesundes Verhältnis zur Größe','g',{i:'tape'},+wd.toFixed(1),START.waist-91.4,'cm',`jetzt ${n1(wa)} cm`],['Unter 20 %','Geschätztes Körperfett unter 20 %','l',{t:'20%'},k?+Math.max(0,30-k.bf).toFixed(1):0,10.01,'',k?`jetzt ${n1(k.bf)} %`:'Hals messen']]],
@@ -909,7 +917,7 @@ function vTagesbefehl(d){const g=game(),R=RANKS[g.r],x=S.days[d]||{},isT=d===tod
   h+=`<p style="margin:8px 0 0">Liegestütze abends in mehreren Sätzen mit Reserve, nicht bis zum Versagen. Bei Schmerzen in Schulter oder Ellbogen weniger machen.</p></div></details></section>`;
   return h}
 function vStart(){const d=UI.hd,t=today(),g=game();
-  let h=watchPend()+rankBanner(g)+vWeekStart()+vKpis();
+  let h=vReportStart()+watchPend()+rankBanner(g)+vWeekStart()+vKpis();
   h+=`<div class="dayhd"><button class="btn" data-act="hd" data-v="-1" aria-label="Vortag">‹</button><div><h2>${d===t?'Heute':esc(fD(d))}</h2><span class="small mut">${d===t?esc(fD(d)):`<button class="btn sm" data-act="hdtoday" style="margin-top:4px">Zu heute</button>`}</span></div><button class="btn" data-act="hd" data-v="1" aria-label="Folgetag"${d>=t?' disabled':''}>›</button></div>`;
   h+=vChallenges(d)+vUnitCard(d);if(UI.skipOpen&&!stOf(d)&&unitFor(d)&&dow(d)<=5)h+=vSkip(d);
   h+=vEssenStart(d)+vTagesbefehl(d)+vWatchDay(d);if(d===t)h+=vFeldzug();
@@ -1068,7 +1076,7 @@ function attGrid(){let h='<div class="att"><span></span>'+['Mo','Di','Mi','Do','
   for(const m of ms){h+=`<span>KW ${kw(m)}</span>`;for(let i=0;i<7;i++){const d=addD(m,i),s=stOf(d);const c=d>today()||d<START.date?'fut':s||'';h+=`<i class="${c}" title="${esc(fD(d))}"></i>`}}return h+'</div>'}
 
 function vGoals(){const w=curWeight(),wa=measPts('waist').pop()[1],ch=measPts('chest').pop()[1],ar=measPts('arm').pop()[1];
-  let pull=0;for(const x of histEx('klimmzug'))for(const s of x.sets||[])if((s.kg||0)>=0)pull=Math.max(pull,s.r||0);
+  let pull=0;for(const x of histEx('klimmzug'))for(const s of x.sets||[])if(freePull(s))pull=Math.max(pull,s.r||0);
   const bar=(t,cur,from,to,unit,txt)=>{const p=Math.max(0,Math.min(1,(from-cur)/(from-to)));return`<div style="margin:10px 0"><div class="row" style="justify-content:space-between"><b>${esc(t)}</b><span class="small">${esc(txt||`${n1(cur)} → ${n1(to)} ${unit}`)}</span></div><div class="bar"><i style="width:${Math.round(p*100)}%"></i></div></div>`};
   let h=`<section class="card"><h2>Etappen</h2>${bar('Gewicht, Etappe 1',w,START.weight,85,'kg')}${bar('Gewicht, ca. 20 % Körperfett',w,START.weight,80,'kg')}${bar('Taille, Etappe 1',wa,START.waist,91.5,'cm')}${bar('Taille, Spartaner',wa,START.waist,82,'cm')}
   ${bar('Klimmzüge ohne Hilfe',-pull,0,-8,'',`${pull} → 8–10 Wdh.`)}</section>`;
@@ -1106,7 +1114,7 @@ function charts(){for(const r of ros)r.disconnect();ros=[];for(const f of docume
 // ---------- Rendern ----------
 function busy(){const a=document.activeElement;return a&&a.matches&&a.matches('#view input,#view select,#view textarea')}
 function render(force){if(!force&&busy()){pend=true;return}pend=false;GC=null;UC=null;FC=null;NC=null;for(const x of Object.values(S.sets))if(x.n&&!EXN[x.ex])CUST[x.ex]=String(x.n).slice(0,40);applyWatch();header();
-  const v=({start:vStart,essen:vEssen,training:vTraining,messen:vMessen,fortschritt:vVerlauf,rang:vRang,einstellungen:vEinst}[UI.tab]||vStart)();document.getElementById('view').innerHTML=v;charts();fameToast();checkUnlocks()}
+  const v=({start:vStart,essen:vEssen,training:vTraining,messen:vMessen,fortschritt:()=>vVerlauf()+vReportArchive(),rang:()=>vRang()+vGhCard(),einstellungen:vEinst}[UI.tab]||vStart)();document.getElementById('view').innerHTML=v;charts();fameToast();checkUnlocks();ghStart()}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&CLON)showCele()});
 document.addEventListener('focusout',()=>setTimeout(()=>{if(pend&&!busy())render()},50));
 let tt;function toast(t){const el=document.getElementById('toast');el.textContent=t;el.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>el.classList.remove('on'),2600)}
@@ -1562,6 +1570,108 @@ function nutChange(t){if(t.id==='mlm'&&UI.mlu){UI.mlu.m=t.value;return true}if(t
     put('kost','profil',{typ:'profil',age:t.id==='pa'?Math.round(v):P.age,prot:t.id==='pp'?Math.round(v):P.prot});toast('Gespeichert');render(true);return true}
   return false}
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='fn'&&UI.fsel){e.preventDefault();(UI.fsel.edit!=null?A.fsave:A.fadd)()}else if(e.key==='Escape'&&UI.tab==='essen'&&(UI.fsel||UI.fe||UI.rz||UI.mls||UI.mlu)&&!CLON){UI.fsel=null;UI.fe=null;UI.rz=null;UI.mls=null;UI.mlu=null;render(true)}});
+
+// ---------- Claudes Wochenbericht: Sicherung in GitHub ----------
+// Die App legt nach Änderungen (gebündelt, höchstens alle 3 Minuten) eine Kopie aller Daten als daten.json in das private Repo spartalions/sparta-daten.
+// Jeden Montag früh liest Claude die Datei und schreibt bericht.json und berichte/<Montag>.json. Die App holt die Berichte und legt sie in Firebase ab,
+// damit sie auch auf Geräten ohne Token erscheinen. Der Token liegt nur im localStorage dieses Geräts.
+const GH={repo:'spartalions/sparta-daten',file:'daten.json'},GHK='spartaner-gh-token',GHSK='spartaner-gh-state',GH_MIN=3*60e3;
+const ghTok=()=>{try{return localStorage.getItem(GHK)||''}catch(e){return''}};
+const ghReady=()=>MODE==='cloud'||(MODE!=='loading'&&SYNC==='nocfg');
+let GHT=null,GHBUSY=false,GHINIT=false,GHR=false;
+const GHST=(()=>{try{return JSON.parse(localStorage.getItem(GHSK)||'{}')||{}}catch(e){return{}}})();
+function ghSave(){try{localStorage.setItem(GHSK,JSON.stringify(GHST))}catch(e){}}
+function gh(path,opt={}){return fetch('https://api.github.com/repos/'+GH.repo+path,{method:opt.method||'GET',body:opt.body,cache:'no-store',
+  headers:{Authorization:'Bearer '+ghTok(),Accept:opt.raw?'application/vnd.github.raw+json':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28',...(opt.body?{'Content-Type':'application/json'}:{})}})}
+function b64(str){const by=new TextEncoder().encode(str);let s='';for(let i=0;i<by.length;i+=0x8000)s+=String.fromCharCode.apply(null,by.subarray(i,i+0x8000));return btoa(s)}
+const ghHash=()=>hsh(JSON.stringify([S.days,S.measures,S.sets,S.kost])+APP_VERSION);
+const nDays=()=>Object.keys(S.days).length;
+function exportData(){const g=game(),R=RANKS[g.r],P=R.pr,t=today(),mons=[];for(let m=monday(t),i=0;i<8&&m>=monday(START.date);i++,m=addD(m,-7))mons.push(m);
+  const ex=new Set(Object.values(S.sets).map(x=>x.ex));
+  return{format:'spartaner-daten',version:1,app:APP_VERSION,exportiert:new Date().toISOString(),heute:t,zeitzone:'Europe/Berlin',
+    hinweise:{
+      days:'Ein Eintrag je Datum (JJJJ-MM-TT). w = Morgengewicht kg; walk = Hunderunde in Minuten, wt = Art der Runde, joker = Gassi-Joker genutzt; push = Liegestütze des Tages; up = Aufstehzeit HH:MM; st = Training (done = Einheit, mini = Mini-Einheit, skip = ausgelassen, sick = krank); unit = gewählte Trainingseinheit; rad = {min, lvl} Radfahren nach dem Training; h = abgehakte Gewohnheiten (Schlüssel siehe plan.gewohnheiten); test = Prüfungstests {p1 = Liegestütze am Stück, p3 = in 3 Sätzen, pull = Klimmzüge}; watch = Apple-Watch-Werte {steps, hr, rhr, min, kcal, at}; food = gegessene Lebensmittel {n Name, g Gramm, k kcal, p Eiweiß, c Kohlenhydrate, f Fett, b Ballaststoffe, z Zucker, t Uhrzeit, m Mahlzeit F/M/S/A}; fx = Essen nicht vollständig eingetragen; kz = Küche zu (Uhrzeit); ch, wch = Tages- und Wochen-Challenge.',
+      measures:'Maße je Datum in cm: waist Taille, chest Brust, arm Oberarm, neck Hals.',
+      sets:'Trainingssätze je Datum und Übung: ex = Übungs-ID (Namen in plan.uebungen), day = Einheit, sets = [{kg, r Wiederholungen, …}], extra = Zusatzübung, for = getauschte Plan-Übung. Klimmzüge: nur kg 0 oder leer ist ein freier Klimmzug; negative kg = Maschinenhilfe, positive kg = Latzug oder Hilfe, beides zählt nicht als freier Klimmzug.',
+      kost:'Eigene Lebensmittel, Rezepte, gespeicherte Mahlzeiten und Ernährungsprofil.',
+      stand:'Von der App berechnet zum Zeitpunkt des Exports.',
+      wochen:'Von der App berechnete Wochenauswertung der letzten Wochen (Montag als Schlüssel), inkl. Ernährung (nut) gegen das Kalorien-Budget.'},
+    plan:{start:START,trainingstage:'Montag bis Freitag morgens, 60 min Kraft plus Rad',dietDefizitKcal:DIET_DEF,kcalProEinheit:KCAL_SESSION,planDefizitKcalProTag:PLAN_DEF,eiweissZielG:prof().prot,zielGewichtKg:85,
+      raenge:RANKS.slice(1).map((r,i)=>({nr:i+1,name:r.n,pflichten:{hunderundeWerktagMin:r.walk,hunderundeWochenendeMin:r.we,liegestuetze:r.push,aufstehenBis:r.up,gewohnheiten:r.habs.map(k=>HABN[k]),toleranzVerstoesse:r.tol,jokerProWoche:r.joker},
+        befoerderung:r.pr?{dienstTage:r.pr.d,serie:r.pr.s,pruefungen:r.pr.t.map(id=>TESTS[id].l)}:null})),
+      gewohnheiten:HABN,uebungen:Object.fromEntries([...ex].map(id=>[id,exName(id)]))},
+    stand:{rang:g.r,rangName:R.n,dienstTage:g.dienst,serie:g.streak,verstosspunkte14Tage:g.pts,sterne:g.stars,wochensiege:g.wins,hoechsterRang:g.maxR,
+      naechsteBefoerderung:P?{dienstTageNoetig:P.d,serieNoetig:P.s,pruefungen:P.t.map(id=>({id,name:TESTS[id].l,bestanden:tOk(id,t),stand:tVal(id,t)}))}:null},
+    protokoll:g.log.filter(l=>diff(l.d,t)<=70).map(l=>({tag:l.d,ergebnis:l.t,verfehlt:l.miss,rang:l.r})),
+    wochen:mons.map(m=>{let w=null;try{w=JSON.parse(JSON.stringify(weekReport(m)))}catch(e){}return{montag:m,auswertung:w}}),
+    daten:{days:S.days,measures:S.measures,sets:S.sets,kost:S.kost}}}
+// Änderung gemerkt: Sicherung frühestens nach 1 Minute, höchstens alle 3 Minuten.
+function ghDirty(){if(!ghTok())return;GHST.pend=true;if(GHT)return;const wait=Math.max(60e3,(GHST.at||0)+GH_MIN-Date.now());GHT=setTimeout(()=>{GHT=null;ghPush()},wait)}
+async function ghPush(force){if(GHBUSY||!ghTok()||!ghReady())return false;const h=ghHash(),n=nDays();
+  if(!force&&h===GHST.h){GHST.pend=false;ghSave();return true}
+  if(!force&&GHST.n&&n<GHST.n*.5){GHST.err=`Nicht gesichert: Hier sind nur ${n} Tage geladen, in der Sicherung ${GHST.n}. Bitte anmelden oder Daten prüfen.`;ghSave();return false}
+  GHBUSY=true;try{const content=b64(JSON.stringify(exportData(),null,1)),put=sha=>gh('/contents/'+GH.file,{method:'PUT',body:JSON.stringify({message:`Daten ${today()} ${nowHM()}`,content,...(sha?{sha}:{})})});
+    let r=await put(GHST.sha);
+    if(r.status===409||r.status===422||(r.status===404&&GHST.sha)){const g=await gh('/contents/'+GH.file);const sha=g.ok?(await g.json()).sha:null;r=await put(sha)}
+    if(r.ok){const j=await r.json();Object.assign(GHST,{sha:j.content?.sha||null,h,n,at:Date.now(),pend:false,err:''});ghSave();return true}
+    GHST.err=r.status===401?'Token ungültig oder abgelaufen.':r.status===403?'Token darf nicht schreiben: bei „Contents“ muss „Read and write“ stehen.':r.status===404?'Repo nicht gefunden oder der Token hat keinen Zugriff darauf.':`GitHub meldet Fehler ${r.status}.`;ghSave();return false}
+  catch(e){GHST.err='Keine Verbindung zu GitHub.';ghSave();return false}finally{GHBUSY=false;if(UI.tab==='rang')render()}}
+// Berichte holen: berichte/<Montag>.json und bericht.json, geprüft und in Firebase (Sammlung "berichte") abgelegt.
+function cleanRep(j,sha){if(!j||typeof j!=='object')return null;const s=(v,n)=>typeof v==='string'?v.trim().slice(0,n):'',arr=(v,n,m)=>Array.isArray(v)?v.filter(x=>typeof x==='string'&&x.trim()).slice(0,n).map(x=>x.trim().slice(0,m)):[];
+  const woche=s(j.woche,10);if(!okDate(woche))return null;const b=j.bewertung&&typeof j.bewertung==='object'?j.bewertung:{},von=typeof b.von==='number'&&b.von>0?b.von:10,tr=v=>['up','down','flat'].includes(v)?v:'';
+  return{woche,bis:okDate(s(j.bis,10))?s(j.bis,10):addD(woche,6),erstellt:s(j.erstellt,40),titel:s(j.titel,140),
+    bewertung:{note:typeof b.note==='number'?Math.max(0,Math.min(von,b.note)):null,von,kurz:s(b.kurz,240)},zusammenfassung:s(j.zusammenfassung,2000),
+    zahlen:(Array.isArray(j.zahlen)?j.zahlen:[]).filter(z=>z&&typeof z==='object').slice(0,12).map(z=>({label:s(z.label,50),wert:s(z.wert,70),vorher:s(z.vorher,70),trend:tr(z.trend),gut:typeof z.gut==='boolean'?z.gut:null})),
+    highlights:arr(j.highlights,8,400),baustellen:arr(j.baustellen,8,400),
+    progression:(Array.isArray(j.progression)?j.progression:[]).filter(p=>p&&typeof p==='object').slice(0,16).map(p=>({uebung:s(p.uebung,70),vorher:s(p.vorher,70),jetzt:s(p.jetzt,70),trend:tr(p.trend),notiz:s(p.notiz,200)})),
+    ziel:{titel:s(j.ziel?.titel,160),details:s(j.ziel?.details,800),messbar:s(j.ziel?.messbar,200)},weckruf:s(j.weckruf,320),sha:s(sha,64)}}
+async function ghReports(force){if(GHR||!ghTok()||!ghReady())return;if(!force&&Date.now()-(GHST.rat||0)<20*60e3)return;GHR=true;let n=0;
+  try{const have=S.berichte||{},want=[];const l=await gh('/contents/berichte');
+    if(l.ok){const L=await l.json();if(Array.isArray(L))for(const f of L){const m=/^(\d{4}-\d{2}-\d{2})\.json$/.exec(f?.name||'');if(m&&have[m[1]]?.sha!==f.sha)want.push([m[1],'/contents/berichte/'+f.name,f.sha])}}
+    const b=await gh('/contents/bericht.json');if(b.ok){const j=await b.json();try{const rep=cleanRep(JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(String(j.content||'').replace(/\s/g,'')),c=>c.charCodeAt(0)))),j.sha);if(rep&&!have[rep.woche]&&!want.some(w=>w[0]===rep.woche)){put('berichte',rep.woche,rep);n++}}catch(e){}}
+    for(const[id,path,sha]of want.slice(-20)){const r=await gh(path,{raw:true});if(!r.ok)continue;try{const rep=cleanRep(JSON.parse(await r.text()),sha);if(rep&&rep.woche===id){put('berichte',id,rep);n++}}catch(e){}}
+    GHST.rat=Date.now();GHST.rerr=l.ok||l.status===404?'':`Berichte: GitHub meldet Fehler ${l.status}.`;ghSave()}
+  catch(e){GHST.rerr='Berichte: keine Verbindung zu GitHub.';ghSave()}finally{GHR=false}
+  if(n){toast(n===1?'Neuer Wochenbericht von Claude':`${n} Wochenberichte geladen`);render()}return n}
+function ghStart(){if(GHINIT||!ghTok()||!ghReady())return;GHINIT=true;setTimeout(()=>ghReports(dow(today())===1),2500);setTimeout(()=>{if(ghHash()!==GHST.h)ghDirty()},20000)}
+document.addEventListener('visibilitychange',()=>{if(!ghTok())return;if(document.visibilityState==='hidden'){if(GHST.pend&&!GHBUSY){clearTimeout(GHT);GHT=null;ghPush()}}else if(GHINIT)ghReports(false)});
+// ---------- Claudes Wochenbericht: Anzeige ----------
+const repList=()=>Object.values(S.berichte||{}).filter(r=>r&&okDate(r.woche)).sort((a,b)=>a.woche<b.woche?1:-1);
+const repSpan=r=>{const a=r.woche,b=r.bis||addD(a,6);return`${+a.slice(8)}.${a.slice(5,7)===b.slice(5,7)?'':+a.slice(5,7)+'.'}–${+b.slice(8)}.${+b.slice(5,7)}.`};
+function vReportBody(r){const B=r.bewertung||{},q=B.note!=null&&B.von?B.note/B.von:null,col=q==null?'':q>=.7?'var(--good)':q>=.5?'var(--warn,#b7791f)':'var(--red)',ar={up:'▲',down:'▼',flat:'■'};let h='';
+  if(B.note!=null||B.kurz)h+=`<div class="row" style="align-items:center;gap:12px;margin:6px 0 8px">${B.note!=null?`<span class="big2" style="color:${col}">${esc(n1(B.note))}<small style="font-size:20px;color:var(--mut)">/${esc(B.von)}</small></span>`:''}<b style="flex:1 1 200px">${esc(B.kurz)}</b></div>`;
+  if(r.zusammenfassung)h+=`<p style="margin:0 0 10px">${esc(r.zusammenfassung)}</p>`;
+  if(r.zahlen?.length)h+=`<div class="rnums">${r.zahlen.map(z=>`<div><span class="small mut">${esc(z.label)}</span><b${z.gut===false?' style="color:var(--red)"':z.gut?' style="color:var(--good)"':''}>${z.trend?ar[z.trend]+' ':''}${esc(z.wert)}</b>${z.vorher?`<span class="small mut">vorher ${esc(z.vorher)}</span>`:''}</div>`).join('')}</div>`;
+  const li=(t,L,c)=>L?.length?`<p class="eyebrow ${c}" style="margin:12px 0 4px">${t}</p><ul class="rlist">${L.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'';
+  h+=li('Highlights',r.highlights,'good')+li('Baustellen',r.baustellen,'bad');
+  if(r.progression?.length)h+=`<p class="eyebrow mut" style="margin:12px 0 4px">Progression</p><table class="ft"><thead><tr><th>Übung</th><th>Vorher</th><th>Jetzt</th></tr></thead><tbody>${r.progression.map(p=>`<tr><td>${esc(p.uebung)}${p.notiz?`<br><span class="small mut">${esc(p.notiz)}</span>`:''}</td><td>${esc(p.vorher)}</td><td>${p.trend?`<span class="${p.trend==='up'?'up':p.trend==='down'?'dn':''}">${ar[p.trend]}</span> `:''}${esc(p.jetzt)}</td></tr>`).join('')}</tbody></table>`;
+  if(r.ziel?.titel)h+=`<div class="rgoal"><p class="eyebrow mut" style="margin:0 0 2px">Ziel der Woche</p><b>${esc(r.ziel.titel)}</b>${r.ziel.details?`<p class="small" style="margin:4px 0 0">${esc(r.ziel.details)}</p>`:''}${r.ziel.messbar?`<p class="small mut" style="margin:4px 0 0">Messbar: ${esc(r.ziel.messbar)}</p>`:''}</div>`;
+  if(r.weckruf)h+=`<p class="rwake">${esc(r.weckruf)}</p>`;
+  return h}
+function vReportStart(){const t=today();if(dow(t)!==1)return'';const r=S.berichte?.[addD(monday(t),-7)];if(!r)return'';
+  return`<section class="card rep"><p class="eyebrow">Claudes Wochenbericht · ${esc(repSpan(r))}</p>${r.titel?`<h3 style="margin:2px 0 0">${esc(r.titel)}</h3>`:''}${vReportBody(r)}<p class="small mut" style="margin:10px 0 0">Ältere Berichte: <a href="#fortschritt">Fortschritt → Claudes Wochenberichte</a></p></section>`}
+function vReportArchive(){const L=repList();if(!L.length&&!ghTok())return'';
+  let h=`<section class="card" id="berichte"><h3>Claudes Wochenberichte</h3>`;
+  if(!L.length)h+=`<p class="small mut" style="margin:0">Noch kein Bericht. Der erste kommt am Montag früh, sobald Claude deine Daten im Repo lesen kann.</p>`;
+  else h+=L.map((r,i)=>`<details${i===0?' open':''}><summary><b>${esc(repSpan(r))}</b>${r.bewertung?.note!=null?` · ${esc(n1(r.bewertung.note))}/${esc(r.bewertung.von)}`:''}${r.titel?` · ${esc(r.titel)}`:''}</summary>${vReportBody(r)}</details>`).join('');
+  return h+'</section>'}
+function vGhCard(){const tok=ghTok(),st=GHST,when=st.at?new Date(st.at).toLocaleString('de-DE',{weekday:'short',day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'}):null;
+  let h=`<section class="card" id="ghc"><h3>Claudes Wochenbericht</h3><p class="small" style="margin:0 0 8px">Jeden Montag gegen 4:40 Uhr liest Claude deine Daten aus deinem privaten GitHub-Repo <b>${esc(GH.repo)}</b>, wertet die Vorwoche aus und schreibt einen Bericht. Er erscheint montags ganz oben auf Start, ältere unter Fortschritt.</p>`;
+  if(tok){h+=`<p class="small" style="margin:0 0 6px">${st.err?`<span style="color:var(--red)">${esc(st.err)}</span>`:when?`Verbunden. Letzte Sicherung: <b>${esc(when)}</b>${st.pend?' · Änderungen warten auf die nächste Sicherung':''}`:'Verbunden. Noch keine Sicherung.'}</p>${st.rerr?`<p class="small" style="color:var(--red);margin:0 0 6px">${esc(st.rerr)}</p>`:''}
+    <div class="row"><button class="btn p" data-act="ghnow"${dis()}>Jetzt sichern</button><button class="btn" data-act="ghrep"${dis()}>Berichte abrufen</button><button class="btn" data-act="ghdel">Token entfernen</button></div>`}
+  else h+=`<label class="f">GitHub-Token (fine-grained, nur für ${esc(GH.repo)})<input id="ght" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…"></label><div class="row" style="margin-top:8px"><button class="btn p" data-act="ghset"${dis()}>Speichern und testen</button></div>`;
+  h+=`<details><summary>Datenschutz</summary><ul class="small" style="padding-left:18px;margin:6px 0;display:grid;gap:4px"><li>Der Token bleibt nur auf diesem Gerät. Er wird weder in Firebase noch in GitHub gespeichert.</li><li>Das Repo ist privat. Darin liegt eine vollständige Kopie deiner Daten: Gewicht, Maße, Training, Essen, Apple-Watch-Werte.</li><li>Der Token darf nur dieses eine Repo lesen und schreiben. Du kannst ihn hier entfernen und bei GitHub jederzeit widerrufen.</li><li>Berichte, die die App abholt, landen in deinem Konto und sind damit auf allen deinen Geräten zu sehen, auch ohne Token.</li></ul></details>`;
+  return h+'</section>'}
+Object.assign(A,{
+  ghset:async()=>{const v=String(document.getElementById('ght')?.value||'').trim();if(!/^(github_pat_|ghp_)[A-Za-z0-9_]{20,}$/.test(v)){toast('Das sieht nicht nach einem GitHub-Token aus. Er beginnt mit github_pat_');return}
+    try{localStorage.setItem(GHK,v)}catch(e){toast('Konnte den Token nicht speichern');return}GHST.err='';GHST.sha=null;toast('Teste die Verbindung …');
+    const r=await gh('');if(!r.ok){GHST.err=r.status===401?'Token ungültig oder abgelaufen.':r.status===404?'Repo nicht gefunden oder der Token hat keinen Zugriff darauf.':`GitHub meldet Fehler ${r.status}.`;ghSave();toast(GHST.err);render(true);return}
+    const j=await r.json();if(!j.private){GHST.err='Das Repo ist öffentlich. Bitte auf privat stellen, bevor deine Daten dort landen.';ghSave();toast(GHST.err);render(true);return}
+    const ok=await ghPush(true);toast(ok?'Verbunden. Erste Sicherung liegt im Repo.':GHST.err||'Sicherung fehlgeschlagen');GHINIT=false;ghStart();render(true)},
+  ghnow:async()=>{toast('Sichere …');const ok=await ghPush(true);toast(ok?'Gesichert':GHST.err||'Sicherung fehlgeschlagen');render(true)},
+  ghrep:async()=>{toast('Hole Berichte …');const n=await ghReports(true);if(!n)toast(GHST.rerr||'Keine neuen Berichte');render(true)},
+  ghdel:()=>{if(confirmDel!=='gh'){confirmDel='gh';toast('Nochmal tippen, um den Token von diesem Gerät zu entfernen');setTimeout(()=>{if(confirmDel==='gh')confirmDel=false},4000);return}
+    confirmDel=false;try{localStorage.removeItem(GHK)}catch(e){}clearTimeout(GHT);GHT=null;GHINIT=false;Object.keys(GHST).forEach(k=>delete GHST[k]);ghSave();toast('Token entfernt. Widerrufe ihn am besten auch bei GitHub.');render(true)}});
 
 document.addEventListener('click',e=>{LASTACT=Date.now();const t=e.target.closest('.nav button,[data-go]');if(t){go(t.dataset.tab||t.dataset.go);return}const b=e.target.closest('[data-act]');if(b&&A[b.dataset.act]&&!b.disabled)A[b.dataset.act](b)});
 document.addEventListener('change',e=>{LASTACT=Date.now();const t=e.target;if(t.dataset.k){if(t.dataset.f==='r')autoTimer(t);return}if(nutChange(t))return;if(t.id==='td'&&okDate(t.value)){UI.td=t.value;UI.tday=null;UI.swapOpen=null;UI.addOpen=false;delete UI.draft.rad;render(true)}else if(t.id==='tday'){UI.tday=+t.value;UI.swapOpen=null;render(true)}else if(t.id==='chex'){UI.chartEx=t.value;render(true)}else if(t.id==='chw'){UI.chartW=t.value;render(true)}else if(t.id==='wbsel'){UI.wbWeek=t.value;render(true)}
