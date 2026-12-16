@@ -198,6 +198,11 @@ body.t-on main{padding-bottom:calc(190px + env(safe-area-inset-bottom))}body.t-o
 .rlist{margin:0;padding-left:18px;display:grid;gap:4px}.eyebrow.good{color:var(--good)}.eyebrow.bad{color:var(--red)}
 .rgoal{margin:12px 0 0;padding:10px 12px;border-radius:10px;background:var(--bg);border-left:4px solid var(--bz)}
 .rwake{margin:14px 0 0;font:700 21px/1.25 "Barlow Condensed",sans-serif;letter-spacing:.01em}
+.morn .mg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:10px 0 12px}@media(max-width:330px){.morn .mg{grid-template-columns:1fr}}
+.morn .f{display:grid;gap:4px;align-content:start;font-size:14px;color:var(--mut)}.morn .f>label{font-weight:600;color:var(--ink);font-size:15px}
+.morn .mi{display:flex;gap:6px;align-items:center}.morn .mi input{flex:1}.morn .mi>span{font-size:15px}
+.morn .ml{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center}.morn .ml b{font:700 24px/1.1 "Barlow Condensed",sans-serif}
+.morn.done{padding:12px 16px}
 .ft{font-size:14px}.ft th,.ft td{padding:6px 4px}.ft th{font-size:12.5px;color:var(--mut);font-weight:600}
 .bars7{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;height:130px}
 .b7{display:grid;grid-template-rows:minmax(0,1fr) auto;gap:4px;text-align:center;font-size:12px;color:var(--mut)}
@@ -355,7 +360,7 @@ const exP=(e,s)=>{const p=phase(s);return{...e,s:p.sets?Math.min(p.sets,e.s):e.s
 const S={days:{},measures:{},sets:{},kost:{},berichte:{}};
 let MODE='loading',SYNC='init',FB=null,USER=null,unsub=[],pend=false,instPrompt=null,confirmDel=false;
 const LK='spartaner-tracker-v1',FBV='12.17.1';
-const APP_VERSION='20261215.1';
+const APP_VERSION='20261216.1';
 const UI={ed:today(),fq:'',fsel:null,fe:null,rz:null,rq:'',mls:null,mlu:null,extra:{},addOpen:false,addCustom:false,wbWeek:null,tab:'start',hd:today(),td:today(),tday:null,skipOpen:false,fb:[],draft:{},chartEx:'bank',swap:{},swapOpen:null,swapCustom:null,chartW:'steps'};
 function loadLocal(){try{const j=JSON.parse(localStorage.getItem(LK)||'{}');for(const k of['days','measures','sets','kost','berichte'])S[k]=j[k]||{}}catch(e){}}
 function saveLocal(){try{localStorage.setItem(LK,JSON.stringify(S))}catch(e){}}
@@ -901,10 +906,10 @@ function vUnitCard(d){const wd=dow(d),u=unitFor(d),day=u?PLAN[u]:null,st=stOf(d)
 function vTagesbefehl(d){const g=game(),R=RANKS[g.r],x=S.days[d]||{},isT=d===today(),ds=duties(d,g.r),done=ds.filter(q=>q.ok===true).length;
   const dot=q=>`<i class="st ${q.ok===true?'ok':q.ok===false?'no':''}" role="img" aria-label="${q.ok===true?'erledigt':q.ok===false?'verfehlt':'offen'}"></i>`;
   let h=`<section class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Tagesbefehl</h3><span class="pill">${done} von ${ds.length} erfüllt</span></div><p class="small mut" style="margin:2px 0 6px">Deine Pflichten als ${esc(R.n)}. Offenes wird erst nach Mitternacht gewertet.</p>`;
-  h+=`<div class="wrow"><label for="w" style="font-weight:600">Gewicht${isT?' heute':''}</label><input id="w" inputmode="decimal" placeholder="z. B. 96,2" value="${esc(UI.draft.w??(typeof x.w==='number'?n1(x.w):''))}" aria-label="Gewicht in kg"><span>kg</span><button class="btn p sm" data-act="savew"${dis()}>Speichern</button><span class="small mut" style="flex-basis:100%">Morgens nach der Toilette, vor dem Essen.</span></div>${fbHtml()}<ul class="tb">`;
+  h+='<ul class="tb">';
   for(const q of ds){let c='';
     if(q.k==='tr')c=`<span class="small mut">${q.ok===true?'erledigt':q.ok===false?'ausgesetzt':'oben eintragen'}</span>`;
-    else if(q.k==='up')c=`<span class="ctl"><input type="time" id="up" value="${esc(x.up||'')}"${dis()} aria-label="Aufgestanden um">${isT?`<button class="btn sm" data-act="upnow"${dis()}>Jetzt</button>`:''}</span>`;
+    else if(q.k==='up')c=`<span class="small mut">${x.up?esc(x.up)+' Uhr':'im Morgenappell'}</span>`;
     else if(q.k==='walk')c=`<span class="ctl"><input id="walk" inputmode="numeric" value="${esc(x.walk??'')}" placeholder="min"${dis()} aria-label="Minuten Hunderunde oder Ersatz"></span>`;
     else if(q.k==='push')c=`<span class="ctl"><input id="push" inputmode="numeric" value="${esc(x.push??'')}" placeholder="${R.push}"${dis()} aria-label="Liegestütze"></span>`;
     else c=`<input type="checkbox" data-act="hab" data-v="${esc(q.k)}"${x.h?.[q.k]?' checked':''}${dis()} aria-label="${esc(q.l)}">`;
@@ -916,9 +921,19 @@ function vTagesbefehl(d){const g=game(),R=RANKS[g.r],x=S.days[d]||{},isT=d===tod
   h+=x.joker?`Joker für diesen Tag eingesetzt. <button class="btn sm" data-act="joker"${dis()}>Joker zurücknehmen</button>`:R.joker?`Geht gar nichts, schützt dich ein Gassi-Joker: noch ${left} von ${R.joker} diese Woche.${left?` <button class="btn sm" data-act="joker"${dis()}>Joker einsetzen</button>`:''}`:`Als ${esc(R.n)} gibt es keinen Joker mehr: Ersatzbewegung ist Pflicht.`;
   h+=`<p style="margin:8px 0 0">Liegestütze abends in mehreren Sätzen mit Reserve, nicht bis zum Versagen. Bei Schmerzen in Schulter oder Ellbogen weniger machen.</p></div></details></section>`;
   return h}
-function vStart(){const d=UI.hd,t=today(),g=game();
-  let h=vReportStart()+watchPend()+rankBanner(g)+vWeekStart()+vKpis();
+function vMorgen(d){const x=S.days[d]||{},isT=d===today(),R=RANKS[game().r],wd=dow(d)<=5,w=typeof x.w==='number'?x.w:null,up=/^\d{2}:\d{2}$/.test(x.up||'')?x.up:'';
+  const H=RANKS.find(r=>r&&r.up),ok=(a,b)=>a<=b?'<span class="up">pünktlich</span>':'<span class="dn">zu spät</span>';
+  const upTxt=!wd?'Wochenende: keine Pflicht':R.up?(up?`${ok(up,R.up)}, Pflicht bis ${R.up}`:`Pflicht: bis ${R.up} Uhr`):(up?`als ${esc(H.n)} ${ok(up,H.up)} (bis ${H.up})`:`Ab ${esc(H.n)} Pflicht: bis ${H.up} Uhr`);
+  const prev=w!=null?weightPts().filter(p=>p[0]<d).pop():null,wTxt=prev?`${sg(w-prev[1])} kg zu ${fDs(prev[0])}`:'';
+  if(w!=null&&up&&!UI.mornEdit)return`<section class="card morn done" id="morgen"><div class="ml"><p class="eyebrow mut" style="flex-basis:100%">Morgenappell${isT?'':' · '+esc(fD(d))}</p><span><b>${esc(up)}</b> <span class="small mut">aufgestanden · ${upTxt}</span></span><span><b>${esc(n1(w))} kg</b>${wTxt?` <span class="small mut">${esc(wTxt)}</span>`:''}</span><button class="btn sm" data-act="mornedit"${dis()} style="margin-left:auto">Ändern</button></div>${fbHtml()}</section>`;
+  return`<section class="card morn" id="morgen"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Morgenappell</h3>${isT?'':`<span class="small mut">${esc(fD(d))}</span>`}</div><p class="small mut" style="margin:2px 0 0">Direkt nach dem Aufstehen eintragen.</p>
+  <div class="mg"><div class="f"><label for="up">Aufgestanden</label><span class="mi"><input type="time" id="up" value="${esc(up)}"${dis()}>${isT?`<button class="btn sm" data-act="upnow"${dis()}>Jetzt</button>`:''}</span><span class="small">${upTxt}</span></div>
+  <div class="f"><label for="w">Gewicht</label><span class="mi"><input id="w" inputmode="decimal" enterkeyhint="done" placeholder="z. B. 96,2" value="${esc(UI.draft.w??(w!=null?n1(w):''))}"${dis()}><span>kg</span></span><span class="small">${wTxt?esc(wTxt):'Nach der Toilette, vor dem Essen'}</span></div></div>
+  <div class="row"><button class="btn p" data-act="savew"${dis()}>${w!=null?'Gewicht ändern':'Gewicht speichern'}</button>${w!=null&&up?`<button class="btn" data-act="mornedit"${dis()}>Fertig</button>`:''}</div>${fbHtml()}</section>`}
+function vStart(){const d=UI.hd,t=today(),g=game(),mg=vMorgen(d);
+  let h=vReportStart()+watchPend()+rankBanner(g)+(d===t?mg:'')+vWeekStart()+vKpis();
   h+=`<div class="dayhd"><button class="btn" data-act="hd" data-v="-1" aria-label="Vortag">‹</button><div><h2>${d===t?'Heute':esc(fD(d))}</h2><span class="small mut">${d===t?esc(fD(d)):`<button class="btn sm" data-act="hdtoday" style="margin-top:4px">Zu heute</button>`}</span></div><button class="btn" data-act="hd" data-v="1" aria-label="Folgetag"${d>=t?' disabled':''}>›</button></div>`;
+  if(d!==t)h+=mg;
   h+=vChallenges(d)+vUnitCard(d);if(UI.skipOpen&&!stOf(d)&&unitFor(d)&&dow(d)<=5)h+=vSkip(d);
   h+=vEssenStart(d)+vTagesbefehl(d)+vWatchDay(d);if(d===t)h+=vFeldzug();
   return h}
@@ -1158,7 +1173,7 @@ function doSwap(slot,nid){const d=slot.slice(0,10),oid=slot.slice(11),day=PLAN[t
   if(vals.length)UI.draft[nk]=vals;delete UI.draft[ok];UI.swap[slot]=next===oid?'':next;UI.swapOpen=null;
   toast(next===oid?`Zurück zu ${exName(oid)}. Speichern nicht vergessen.`:`${exName(next)} statt ${exName(oid)}. Speichern nicht vergessen.`);render(true)}
 const A={
-  hd:b=>{UI.hd=addD(UI.hd,+b.dataset.v);if(UI.hd>today())UI.hd=today();UI.skipOpen=false;UI.draft.w=undefined;render(true)},
+  hd:b=>{UI.hd=addD(UI.hd,+b.dataset.v);if(UI.hd>today())UI.hd=today();UI.skipOpen=false;UI.mornEdit=false;UI.fb=[];UI.draft.w=undefined;render(true)},
   st:b=>{const v=b.dataset.v;if(!v){setDay(UI.hd,{st:null,why:null});UI.skipOpen=false;render(true);return}
     setDay(UI.hd,{st:v,why:null});UI.skipOpen=false;toast(v==='done'?'Stark. Einheit eingetragen.':'Mini-Einheit zählt. Gewohnheit gehalten.');render(true)},
   skipopen:()=>{UI.skipOpen=true;render(true)},
@@ -1176,7 +1191,8 @@ const A={
     (UI.extra[d]=UI.extra[d]||[]).push(id);UI.addOpen=false;UI.addCustom=false;toast(`${exName(id)} hinzugefügt. Sätze eintragen und speichern.`);render(true)},
   exdel:b=>{const d=UI.td,id=b.dataset.v,k=`${d}_${id}`;UI.extra[d]=(UI.extra[d]||[]).filter(x=>x!==id);delete UI.draft[k];if(S.sets[k]){put('sets',k,null);toast(`${exName(id)} entfernt`)}render(true)},
   bdg:b=>{const it=unlockList(true).find(x=>x.k===b.dataset.k);if(it)showCele({...it,kind:it.ok?{rang:'Rang',tr:'Trophäe',ms:'Meilenstein'}[it.k.split(':')[0]]:'Noch gesperrt'})},
-  hdtoday:()=>{UI.hd=today();UI.skipOpen=false;UI.draft.w=undefined;render(true)},
+  hdtoday:()=>{UI.hd=today();UI.skipOpen=false;UI.mornEdit=false;UI.fb=[];UI.draft.w=undefined;render(true)},
+  mornedit:()=>{UI.mornEdit=!UI.mornEdit;UI.fb=[];UI.draft.w=undefined;render(true)},
   starttr:b=>{UI.td=b.dataset.v;UI.tday=null;UI.swapOpen=null;delete UI.draft.rad;go('training')},
   tgo:b=>{unlockAudio();tStart(+b.dataset.s,`Pause nach ${b.dataset.l}`)},
   tplus:()=>{if(!TM)return;if(TM.done){TM={...TM,end:Date.now()+30000,total:30000,done:false}}else{TM.end+=30000;TM.total+=30000}saveT();wake(true);tDraw()},
@@ -1202,7 +1218,7 @@ const A={
   skip:b=>{const r=b.dataset.v,sick=r==='krank';setDay(UI.hd,{st:sick?'sick':'skip',why:r});UI.skipOpen=false;
     toast(sick?'Richtig so. Gesund werden geht vor.':dow(UI.hd)<5?'Eingetragen. Hol die Einheit am Samstag nach, wenn es passt.':'Eingetragen. Morgen zählt doppelt.');render(true)},
   savew:()=>{const w=num(document.getElementById('w').value);if(w==null||w<40||w>250){toast('Bitte ein gültiges Gewicht eingeben');return}
-    setDay(UI.hd,{w});UI.draft.w=undefined;UI.fb=fbWeight(UI.hd,w);render(true)},
+    setDay(UI.hd,{w});UI.draft.w=undefined;UI.mornEdit=false;UI.fb=fbWeight(UI.hd,w);render(true)},
   hab:b=>{setDay(UI.hd,{h:{[b.dataset.v]:b.checked}});render(true)},
   addset:b=>{const k=b.dataset.k,n=+b.dataset.n;UI.draft[k]=[...Array(n+1)].map((_,i)=>UI.draft[k]?.[i]||S.sets[k]?.sets?.[i]||{});render(true)},
   copylast:b=>{const k=b.dataset.k,last=histEx(b.dataset.e,UI.td).pop();UI.draft[k]=(last.sets||[]).map(s=>({kg:s.kg,r:s.r}));render(true)},
@@ -1569,7 +1585,7 @@ function nutChange(t){if(t.id==='mlm'&&UI.mlu){UI.mlu.m=t.value;return true}if(t
   if((t.id==='pa'||t.id==='pp')&&ready()){const v=num(t.value),P=prof();if(t.id==='pa'&&(v==null||v<14||v>100)){toast('Bitte ein Alter zwischen 14 und 100');render(true);return true}if(t.id==='pp'&&(v==null||v<40||v>400)){toast('Bitte ein Eiweißziel zwischen 40 und 400 g');render(true);return true}
     put('kost','profil',{typ:'profil',age:t.id==='pa'?Math.round(v):P.age,prot:t.id==='pp'?Math.round(v):P.prot});toast('Gespeichert');render(true);return true}
   return false}
-document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='fn'&&UI.fsel){e.preventDefault();(UI.fsel.edit!=null?A.fsave:A.fadd)()}else if(e.key==='Escape'&&UI.tab==='essen'&&(UI.fsel||UI.fe||UI.rz||UI.mls||UI.mlu)&&!CLON){UI.fsel=null;UI.fe=null;UI.rz=null;UI.mls=null;UI.mlu=null;render(true)}});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='w'&&ready()){e.preventDefault();A.savew()}else if(e.key==='Enter'&&e.target.id==='fn'&&UI.fsel){e.preventDefault();(UI.fsel.edit!=null?A.fsave:A.fadd)()}else if(e.key==='Escape'&&UI.tab==='essen'&&(UI.fsel||UI.fe||UI.rz||UI.mls||UI.mlu)&&!CLON){UI.fsel=null;UI.fe=null;UI.rz=null;UI.mls=null;UI.mlu=null;render(true)}});
 
 // ---------- Claudes Wochenbericht: Sicherung in GitHub ----------
 // Die App legt nach Änderungen (gebündelt, höchstens alle 3 Minuten) eine Kopie aller Daten als daten.json in das private Repo spartalions/sparta-daten.
