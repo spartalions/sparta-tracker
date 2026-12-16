@@ -360,17 +360,32 @@ const exP=(e,s)=>{const p=phase(s);return{...e,s:p.sets?Math.min(p.sets,e.s):e.s
 const S={days:{},measures:{},sets:{},kost:{},berichte:{}};
 let MODE='loading',SYNC='init',FB=null,USER=null,unsub=[],pend=false,instPrompt=null,confirmDel=false;
 const LK='spartaner-tracker-v1',FBV='12.17.1';
-const APP_VERSION='20261216.1';
+const APP_VERSION='20261216.2';
 const UI={ed:today(),fq:'',fsel:null,fe:null,rz:null,rq:'',mls:null,mlu:null,extra:{},addOpen:false,addCustom:false,wbWeek:null,tab:'start',hd:today(),td:today(),tday:null,skipOpen:false,fb:[],draft:{},chartEx:'bank',swap:{},swapOpen:null,swapCustom:null,chartW:'steps'};
 function loadLocal(){try{const j=JSON.parse(localStorage.getItem(LK)||'{}');for(const k of['days','measures','sets','kost','berichte'])S[k]=j[k]||{}}catch(e){}}
-function saveLocal(){try{localStorage.setItem(LK,JSON.stringify(S))}catch(e){}}
+let LKC;function saveLocal(){LKC=undefined;try{localStorage.setItem(LK,JSON.stringify(S))}catch(e){}}
+function localCopy(){if(LKC===undefined){try{LKC=JSON.parse(localStorage.getItem(LK)||'null')}catch(e){LKC=null}}return LKC&&typeof LKC==='object'?LKC:null}
 function localData(){try{return JSON.parse(localStorage.getItem(LK)||'{}')}catch(e){return{}}}
 const localCount=()=>{const j=localData();return['days','measures','sets'].reduce((a,k)=>a+Object.keys(j[k]||{}).length,0)};
 function put(col,key,obj){GC=null;UC=null;FC=null;NC=null;if(col!=='berichte')ghDirty();
-  if(obj===null)delete S[col][key];else S[col][key]=obj;
+  const old=S[col][key];if(obj===null)delete S[col][key];else S[col][key]=obj;
   if(MODE==='cloud'&&FB&&USER){const r=FB.fs.doc(FB.db,'users',USER.uid,col,key);(obj===null?FB.fs.deleteDoc(r):FB.fs.setDoc(r,obj)).catch(e=>toast('Speichern fehlgeschlagen: '+(e.code||'unbekannt')))}
-  else saveLocal();
+  else{saveLocal();if(FALLBACK.includes(SYNC)&&col!=='berichte')qAdd(col,key,col==='days'?[...new Set([...Object.keys(old||{}),...Object.keys(obj||{})])].filter(k=>k!=='date'&&JSON.stringify(old?.[k])!==JSON.stringify(obj?.[k])):null)}
 }
+// ---------- Offline-Puffer: Einträge aus „Langsame Verbindung“ oder Offline-Start gehen nicht mehr verloren ----------
+const SQK='spartaner-sync-queue',RVK='spartaner-recover-seen',FALLBACK=['slow','sdkfail'];
+function qGet(){try{const q=JSON.parse(localStorage.getItem(SQK)||'[]');return Array.isArray(q)?q:[]}catch(e){return[]}}
+function qAdd(col,key,f){try{const q=qGet(),i=q.findIndex(x=>x[0]===col&&x[1]===key);if(i<0)q.push([col,key,f]);else if(Array.isArray(q[i][2])&&Array.isArray(f))q[i][2]=[...new Set([...q[i][2],...f])];else q[i][2]=null;localStorage.setItem(SQK,JSON.stringify(q.slice(-3000)))}catch(e){}}
+function flushQueue(){const q=qGet();if(!q.length||MODE!=='cloud'||!FB||!USER)return;const L=localCopy();if(!L)return;let n=0;
+  for(const[col,key,f]of q){if(!['days','measures','sets','kost'].includes(col)||typeof key!=='string')continue;const lv=L[col]?.[key]??null;
+    if(col==='days'){if(!Array.isArray(f)||!f.length)continue;const cur={...(S.days[key]||{}),date:key},pat={};for(const k of f)pat[k]=lv&&k in lv?lv[k]:null;if(pat.h&&cur.h)pat.h={...cur.h,...pat.h};for(const k in pat)if(pat[k]===null)delete cur[k],delete pat[k];put('days',key,{...cur,...pat})}
+    else put(col,key,lv);n++}
+  try{localStorage.removeItem(SQK)}catch(e){}if(n)toast(`${n} ${n===1?'Eintrag':'Einträge'} von der langsamen Verbindung in die Cloud übertragen.`)}
+function recov(){if(MODE!=='cloud')return[];const L=localCopy();let seen=[];try{seen=JSON.parse(localStorage.getItem(RVK)||'[]')}catch(e){}if(!L?.sets||typeof L.sets!=='object')return[];const lim=addD(today(),-21),t=today();
+  return Object.entries(L.sets).filter(([k,v])=>v&&okDate(String(v.date||''))&&v.date>=lim&&v.date<=t&&k===`${v.date}_${v.ex}`&&Array.isArray(v.sets)&&v.sets.some(z=>z&&+z.r>0)&&!S.sets[k]&&!seen.includes(k)).sort((a,b)=>a[0]<b[0]?-1:1)}
+let MIRT=0;function mirror(force){if(MODE!=='cloud'||qGet().length||recov().length)return;if(!force&&Date.now()-MIRT<20000)return;MIRT=Date.now();saveLocal()}
+function vRecover(){const R=recov();if(!R.length)return'';const by={};for(const[k,v]of R)(by[v.date]=by[v.date]||[]).push(v);
+  return`<section class="card skip rcv"><h3 style="margin:0 0 4px">Training auf diesem Gerät gefunden</h3><p class="small" style="margin:0 0 6px">Diese Einträge wurden bei langsamer Verbindung nur auf diesem Gerät gespeichert und fehlen in der Cloud:</p><ul class="small" style="margin:0 0 10px;padding-left:18px">${Object.entries(by).map(([d,L])=>`<li><b>${esc(fD(d))}</b>: ${L.map(v=>`${esc(exName(v.ex))} (${v.sets.filter(z=>+z.r>0).map(z=>`${n1(+z.kg||0)}×${+z.r}`).join(', ')})`).join('; ')}</li>`).join('')}</ul><div class="row"><button class="btn p" data-act="rcvok"${dis()}>In die Cloud übernehmen</button><button class="btn" data-act="rcvno"${dis()}>${UI.rcvArm?'Wirklich verwerfen?':'Verwerfen'}</button></div></section>`}
 function setDay(d,patch){const cur={...(S.days[d]||{}),date:d};if(patch.h)patch={...patch,h:{...(cur.h||{}),...patch.h}};put('days',d,{...cur,...patch})}
 function goLocal(s){MODE='local';SYNC=s;loadLocal();render(true)}
 async function initData(){
@@ -390,7 +405,7 @@ async function initData(){
       for(const col of['days','measures','sets'])unsub.push(fs.onSnapshot(fs.collection(db,'users',u.uid,col),{includeMetadataChanges:true},snap=>{
         const o={};snap.forEach(d=>{const v=d.data();if(v&&okDate(String(v.date||'')))o[col==='sets'?`${v.date}_${v.ex}`:v.date]=v});
         S[col]=o;seen.add(col);SYNC=snap.metadata.fromCache?'offline':'synced';
-        if(seen.size===3&&MODE!=='cloud'){clearTimeout(t);MODE='cloud';render(true)}else if(MODE==='cloud')render();
+        if(seen.size===3&&MODE!=='cloud'){clearTimeout(t);MODE='cloud';flushQueue();render(true)}else if(MODE==='cloud')render();
       },e=>{SYNC='error';toast('Sync-Fehler: '+(e.code||'unbekannt'));render(true)}));
       unsub.push(fs.onSnapshot(fs.collection(db,'users',u.uid,'berichte'),snap=>{const o={};snap.forEach(d=>{o[d.id]=d.data()});S.berichte=o;if(MODE==='cloud')render()},()=>{}));
       unsub.push(fs.onSnapshot(fs.collection(db,'users',u.uid,'kost'),snap=>{const o={};snap.forEach(d=>{o[d.id]=d.data()});S.kost=o;NC=null;if(MODE==='cloud')render()},()=>{}));
@@ -398,7 +413,7 @@ async function initData(){
   }catch(e){clearTimeout(t);goLocal('sdkfail')}
 }
 const ready=()=>MODE!=='loading';
-const SYT={nocfg:'Nur auf diesem Gerät gespeichert. Für den Abgleich zwischen Handy und PC Firebase einrichten (siehe Anleitung).',signedout:'Nur auf diesem Gerät gespeichert. Unter ⚙ Einstellungen anmelden, damit Handy und PC synchron sind.',slow:'Langsame Verbindung: vorerst nur auf diesem Gerät gespeichert.',sdkfail:'Offline gestartet: Änderungen bleiben auf diesem Gerät.',offline:'Offline: Änderungen werden übertragen, sobald du wieder Netz hast.',synced:'Synchronisiert mit deinem Konto.',error:'Sync-Fehler: bitte App neu öffnen.'};
+const SYT={nocfg:'Nur auf diesem Gerät gespeichert. Für den Abgleich zwischen Handy und PC Firebase einrichten (siehe Anleitung).',signedout:'Nur auf diesem Gerät gespeichert. Unter ⚙ Einstellungen anmelden, damit Handy und PC synchron sind.',slow:'Langsame Verbindung: Änderungen liegen vorerst auf diesem Gerät und gehen in die Cloud, sobald die Verbindung steht.',sdkfail:'Offline gestartet: Änderungen liegen auf diesem Gerät und gehen beim nächsten Start mit Netz in die Cloud.',offline:'Offline: Änderungen werden übertragen, sobald du wieder Netz hast.',synced:'Synchronisiert mit deinem Konto.',error:'Sync-Fehler: bitte App neu öffnen.'};
 const AUTHERR={'auth/invalid-credential':'E-Mail oder Passwort falsch','auth/wrong-password':'E-Mail oder Passwort falsch','auth/user-not-found':'Kein Konto mit dieser E-Mail','auth/invalid-email':'Ungültige E-Mail-Adresse','auth/missing-password':'Bitte Passwort eingeben','auth/email-already-in-use':'Für diese E-Mail gibt es schon ein Konto: bitte anmelden','auth/weak-password':'Passwort zu kurz, mindestens 6 Zeichen','auth/network-request-failed':'Keine Internetverbindung','auth/too-many-requests':'Zu viele Versuche, bitte später erneut','auth/operation-not-allowed':'E-Mail und Passwort sind in Firebase noch nicht aktiviert'};
 const aerr=e=>toast(AUTHERR[e.code]||('Fehler: '+(e.code||e.message)));
 
@@ -931,7 +946,7 @@ function vMorgen(d){const x=S.days[d]||{},isT=d===today(),R=RANKS[game().r],wd=d
   <div class="f"><label for="w">Gewicht</label><span class="mi"><input id="w" inputmode="decimal" enterkeyhint="done" placeholder="z. B. 96,2" value="${esc(UI.draft.w??(w!=null?n1(w):''))}"${dis()}><span>kg</span></span><span class="small">${wTxt?esc(wTxt):'Nach der Toilette, vor dem Essen'}</span></div></div>
   <div class="row"><button class="btn p" data-act="savew"${dis()}>${w!=null?'Gewicht ändern':'Gewicht speichern'}</button>${w!=null&&up?`<button class="btn" data-act="mornedit"${dis()}>Fertig</button>`:''}</div>${fbHtml()}</section>`}
 function vStart(){const d=UI.hd,t=today(),g=game(),mg=vMorgen(d);
-  let h=vReportStart()+watchPend()+rankBanner(g)+(d===t?mg:'')+vWeekStart()+vKpis();
+  let h=vRecover()+vTrPend()+vReportStart()+watchPend()+rankBanner(g)+(d===t?mg:'')+vWeekStart()+vKpis();
   h+=`<div class="dayhd"><button class="btn" data-act="hd" data-v="-1" aria-label="Vortag">‹</button><div><h2>${d===t?'Heute':esc(fD(d))}</h2><span class="small mut">${d===t?esc(fD(d)):`<button class="btn sm" data-act="hdtoday" style="margin-top:4px">Zu heute</button>`}</span></div><button class="btn" data-act="hd" data-v="1" aria-label="Folgetag"${d>=t?' disabled':''}>›</button></div>`;
   if(d!==t)h+=mg;
   h+=vChallenges(d)+vUnitCard(d);if(UI.skipOpen&&!stOf(d)&&unitFor(d)&&dow(d)<=5)h+=vSkip(d);
@@ -983,7 +998,7 @@ function vAddEx(d,day){if(!UI.addOpen)return`<div class="ex addx"><button class=
   ${UI.addCustom?`<div class="grid2" style="margin-top:8px"><label class="f">Name<input id="addname" maxlength="40" placeholder="z. B. Face Pull einarmig"></label><label class="f">Muskelgruppe<select id="addmus">${MUSCLES.map(m=>`<option>${esc(m)}</option>`).join('')}</select></label></div>`:''}
   <div class="row" style="margin-top:10px"><button class="btn p" data-act="addex">Hinzufügen</button><button class="btn" data-act="addclose">Abbrechen</button></div></div>`}
 function vTraining(){const d=UI.td,tday=tdayOf(d),day=PLAN[tday];const p=phase(d);
-  let h=`<section class="card"><div class="grid2"><label class="f">Datum<input type="date" id="td" value="${esc(d)}" max="${today()}"></label><label class="f">Einheit${unitSel('tday',tday,false)}</label></div><p class="mut small" style="margin:8px 0 0">Woche ${Math.max(1,p.w)} · ${esc(p.l)}${p.w<=2?': 2 Sätze, 3–4 Wdh. Reserve':''}.${UI.tday==null&&!setsUnits()[d]&&!S.days[d]?.unit?' Vorgeschlagen: nächste Einheit deiner Reihe.':''} Übung nicht machbar? „Tauschen“. ${TOPT.auto?'Die Pause startet von selbst, sobald du die Wiederholungen einträgst.':'Pause per ⏱ unter jeder Übung.'}</p></section><section class="card">`;
+  let h=vRecover()+`<section class="card"><div class="grid2"><label class="f">Datum<input type="date" id="td" value="${esc(d)}" max="${today()}"></label><label class="f">Einheit${unitSel('tday',tday,false)}</label></div><p class="mut small" style="margin:8px 0 0">Woche ${Math.max(1,p.w)} · ${esc(p.l)}${p.w<=2?': 2 Sätze, 3–4 Wdh. Reserve':''}.${UI.tday==null&&!setsUnits()[d]&&!S.days[d]?.unit?' Vorgeschlagen: nächste Einheit deiner Reihe.':''} Übung nicht machbar? „Tauschen“. ${TOPT.auto?'Die Pause startet von selbst, sobald du die Wiederholungen einträgst.':'Pause per ⏱ unter jeder Übung.'}</p></section><section class="card">`;
   for(const e0 of day.ex){const sid=slotSub(d,e0),e=exP(sid?subEx(e0,sid):e0,d),slot=`${d}_${e0.id}`,key=`${d}_${e.id}`,saved=S.sets[key],last=histEx(e.id,d).pop(),dr=UI.draft[key];
     const n=Math.max(e.s,saved?.sets?.length||0,dr?.length||0);
     h+=`<div class="ex${sid?' subd':''}"><div class="exh"><h3>${esc(e.n)}</h3><button class="btn sm" data-act="swapopen" data-v="${esc(slot)}" aria-expanded="${UI.swapOpen===slot}">${sid?'Ändern':'Tauschen'}</button></div>${sid?`<div class="meta"><span class="pill">Ersatz</span> statt ${esc(exName(e0.id))}. Zählt nicht als ${esc(exName(e0.id))}.</div>`:''}<div class="meta">${e.s} × ${e.lo}–${e.hi} · RIR ${esc(e.rir)} · Pause ${esc(e.p)}</div>${e.hint?`<div class="meta">${esc(e.hint)}</div>`:''}`;
@@ -992,7 +1007,8 @@ function vTraining(){const d=UI.td,tday=tdayOf(d),day=PLAN[tday];const p=phase(d
   for(const id of extrasFor(d)){const e=exP(extraEx(d,id),d),key=`${d}_${id}`,saved=S.sets[key],last=histEx(id,d).pop(),dr=UI.draft[key],n=Math.max(e.s,saved?.sets?.length||0,dr?.length||0);
     h+=`<div class="ex xtra"><div class="exh"><h3>${esc(e.n)}</h3><button class="btn sm" data-act="exdel" data-v="${esc(id)}">Entfernen</button></div><div class="meta"><span class="pill">Zusatz</span> ${esc(e.m)} · ${e.s} × ${e.lo}–${e.hi} · Pause ${esc(e.p)}</div>`+exRows(d,e,key,n,saved,dr,last,pauseSec(e.p))+'</div>'}
   h+=vAddEx(d,day);
-  h+=`</section>`+vRad(d,day)+`<button class="btn p" data-act="savetr" style="width:100%"${dis()}>Einheit speichern</button>${fbHtml()}`;return h}
+  const pn=pendTr()[d]||0;
+  h+=`</section>`+vRad(d,day)+(pn?`<p class="small mut" style="margin:0 0 8px">${pn} ${pn===1?'Eintrag ist':'Einträge sind'} auf diesem Gerät zwischengespeichert und bleiben auch erhalten, wenn die App geschlossen wird. In Cloud, Rekorde und Rang kommen sie erst mit „Einheit speichern“.</p>`:'')+`<button class="btn p" data-act="savetr" style="width:100%"${dis()}>Einheit speichern${pn?` · ${pn} offen`:''}</button>${fbHtml()}`;return h}
 
 function vMessen(){const m=UI.draft.m||{};const ms=Object.keys(S.measures).sort().reverse();const lastM=ms[0]||START.date;
   let h=`<section class="card"><h2>Messen</h2><p class="mut small">Gewicht jeden Morgen. Umfänge einmal pro Woche, am besten sonntags. Nächste Umfang-Messung: ${esc(fD(addD(lastM,7)))}</p>
@@ -1128,8 +1144,31 @@ function charts(){for(const r of ros)r.disconnect();ros=[];for(const f of docume
 
 // ---------- Rendern ----------
 function busy(){const a=document.activeElement;return a&&a.matches&&a.matches('#view input,#view select,#view textarea')}
+// ---------- Trainingsentwurf: ungespeicherte Sätze überleben Neustart und Updates ----------
+const TDK='spartaner-tr-draft',isSK=k=>/^\d{4}-\d{2}-\d{2}_/.test(k);
+const normS=v=>(Array.isArray(v)?v:[]).map(s=>({kg:num(s?.kg)??0,r:Math.round(num(s?.r)??0)})).filter(s=>s.r>0);
+const drDirty=(k,v)=>JSON.stringify(normS(v))!==JSON.stringify((S.sets[k]?.sets||[]).map(s=>({kg:s.kg??0,r:s.r})));
+function radDirty(){const rd=UI.draft.rad;if(!rd)return false;const sv=S.days[UI.td]?.rad||{},m='min' in rd?num(rd.min):sv.min??null,l='lvl' in rd?num(rd.lvl):sv.lvl??null;return(m==null?null:Math.round(m))!==(sv.min??null)||(l==null?null:Math.round(l*10)/10)!==(sv.lvl??null)}
+function pendTr(){const by={};if(!ready())return by;for(const[k,v]of Object.entries(UI.draft))if(isSK(k)&&drDirty(k,v)){const d=k.slice(0,10);by[d]=(by[d]||0)+Math.max(1,normS(v).length)}if(radDirty())by[UI.td]=(by[UI.td]||0)+1;return by}
+function saveDraft(){try{const lim=addD(today(),-3),d={},sw={},ex={};
+  for(const[k,v]of Object.entries(UI.draft))if(isSK(k)&&k.slice(0,10)>=lim&&Array.isArray(v)&&(!ready()||drDirty(k,v)))d[k]=v;
+  for(const[k,v]of Object.entries(UI.swap))if(k.slice(0,10)>=lim)sw[k]=v;for(const[k,v]of Object.entries(UI.extra))if(k>=lim&&v?.length)ex[k]=v;
+  const rad=UI.draft.rad&&(!ready()||radDirty())?UI.draft.rad:null;
+  if(!Object.keys(d).length&&!rad&&!Object.keys(sw).length&&!Object.keys(ex).length){localStorage.removeItem(TDK);return}
+  localStorage.setItem(TDK,JSON.stringify({at:Date.now(),td:UI.td,tday:UI.tday,d,rad,swap:sw,extra:ex}))}catch(e){}}
+function loadDraft(){try{const j=JSON.parse(localStorage.getItem(TDK)||'null');if(!j||!(Date.now()-j.at<4*86400e3))return;const t=today();
+  for(const[k,v]of Object.entries(j.d||{}))if(isSK(k)&&Array.isArray(v)&&k.slice(0,10)<=t)UI.draft[k]=v.slice(0,30).map(z=>({kg:z?.kg??'',r:z?.r??''}));
+  for(const[k,v]of Object.entries(j.swap||{}))if(isSK(k)&&(v===null||typeof v==='string'))UI.swap[k]=v;
+  for(const[k,v]of Object.entries(j.extra||{}))if(okDate(k)&&Array.isArray(v))UI.extra[k]=v.filter(x=>typeof x==='string').slice(0,20);
+  if(j.td===t){if(okU(j.tday))UI.tday=j.tday;if(j.rad&&typeof j.rad==='object'){const r={};if('min' in j.rad)r.min=String(j.rad.min??'');if('lvl' in j.rad)r.lvl=String(j.rad.lvl??'');UI.draft.rad=r}}}catch(e){}}
+function unitOfDrafts(d){let best=null,bn=0;for(let u=1;u<=5;u++){let n=0;for(const e0 of PLAN[u].ex){const k=`${d}_${slotSub(d,e0)||e0.id}`;if(UI.draft[k]&&drDirty(k,UI.draft[k]))n++}if(n>bn){bn=n;best=u}}return best}
+function trPrep(d){if(UI.td!==d){UI.td=d;UI.tday=null}const u=unitOfDrafts(d);if(u&&u!==tdayOf(d))UI.tday=u}
+function vTrPend(){const P=pendTr(),ds=Object.keys(P).sort();if(!ds.length)return'';
+  return ds.map(d=>`<section class="card skip trp"><h3 style="margin:0 0 4px">Training noch nicht gespeichert</h3><p class="small" style="margin:0 0 10px">${P[d]} ${P[d]===1?'Eintrag':'Einträge'} ${d===today()?'von heute':'vom '+esc(fD(d))} ${P[d]===1?'steht':'stehen'} nur auf diesem Gerät. In Cloud, Rekorde und Rang kommen sie erst mit „Einheit speichern“.</p><div class="row"><button class="btn p" data-act="trsave" data-v="${d}"${dis()}>Jetzt speichern</button><button class="btn" data-act="trshow" data-v="${d}">Ansehen</button><button class="btn" data-act="trdrop" data-v="${d}"${dis()}>${UI.dropArm===d?'Wirklich verwerfen?':'Verwerfen'}</button></div></section>`).join('')}
+let DAYREF=today();
+function dayRoll(){const t=today();if(t===DAYREF)return false;const o=DAYREF;DAYREF=t;if(UI.hd===o){UI.hd=t;UI.mornEdit=false;UI.fb=[];UI.draft.w=undefined}if(UI.td===o&&!pendTr()[o]){UI.td=t;UI.tday=null;delete UI.draft.rad}if(UI.ed===o)UI.ed=t;return true}
 function render(force){if(!force&&busy()){pend=true;return}pend=false;GC=null;UC=null;FC=null;NC=null;for(const x of Object.values(S.sets))if(x.n&&!EXN[x.ex])CUST[x.ex]=String(x.n).slice(0,40);applyWatch();header();
-  const v=({start:vStart,essen:vEssen,training:vTraining,messen:vMessen,fortschritt:()=>vVerlauf()+vReportArchive(),rang:()=>vRang()+vGhCard(),einstellungen:vEinst}[UI.tab]||vStart)();document.getElementById('view').innerHTML=v;charts();fameToast();checkUnlocks();ghStart()}
+  const v=({start:vStart,essen:vEssen,training:vTraining,messen:vMessen,fortschritt:()=>vRecover()+vTrPend()+vVerlauf()+vReportArchive(),rang:()=>vRang()+vGhCard(),einstellungen:vEinst}[UI.tab]||vStart)();document.getElementById('view').innerHTML=v;charts();fameToast();checkUnlocks();ghStart();saveDraft();mirror()}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&CLON)showCele()});
 document.addEventListener('focusout',()=>setTimeout(()=>{if(pend&&!busy())render()},50));
 let tt;function toast(t){const el=document.getElementById('toast');el.textContent=t;el.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>el.classList.remove('on'),2600)}
@@ -1175,8 +1214,18 @@ function doSwap(slot,nid){const d=slot.slice(0,10),oid=slot.slice(11),day=PLAN[t
 const A={
   hd:b=>{UI.hd=addD(UI.hd,+b.dataset.v);if(UI.hd>today())UI.hd=today();UI.skipOpen=false;UI.mornEdit=false;UI.fb=[];UI.draft.w=undefined;render(true)},
   st:b=>{const v=b.dataset.v;if(!v){setDay(UI.hd,{st:null,why:null});UI.skipOpen=false;render(true);return}
+    if(pendTr()[UI.hd]){trPrep(UI.hd);A.savetr();UI.fb=[]}
     setDay(UI.hd,{st:v,why:null});UI.skipOpen=false;toast(v==='done'?'Stark. Einheit eingetragen.':'Mini-Einheit zählt. Gewohnheit gehalten.');render(true)},
   skipopen:()=>{UI.skipOpen=true;render(true)},
+  trsave:b=>{const d=b.dataset.v;if(!okDate(d))return;UI.dropArm=null;UI.tab='training';if(location.hash!=='#training')history.replaceState(null,'','#training');trPrep(d);A.savetr();if(!pendTr()[d])toast('Einheit gespeichert.');setTimeout(()=>document.querySelector('[data-act=savetr]')?.scrollIntoView({block:'center'}),60)},
+  rcvok:()=>{const R=recov();if(!R.length)return;const L=localCopy()||{},ds=new Set();
+    for(const[k,v]of R){put('sets',k,v);ds.add(v.date)}
+    for(const d of ds){const ld=L.days?.[d]||{},cd=S.days[d]||{},pat={};if(!cd.unit&&okU(ld.unit))pat.unit=ld.unit;if(!cd.st&&ld.st)pat.st=ld.st;if(Object.keys(pat).length)setDay(d,pat)}
+    UI.rcvArm=false;toast(`${R.length} ${R.length===1?'Übung':'Übungen'} wiederhergestellt.`);render(true)},
+  rcvno:()=>{if(!UI.rcvArm){UI.rcvArm=true;render(true);return}UI.rcvArm=false;let seen=[];try{seen=JSON.parse(localStorage.getItem(RVK)||'[]')}catch(e){}seen.push(...recov().map(x=>x[0]));try{localStorage.setItem(RVK,JSON.stringify(seen.slice(-500)))}catch(e){}toast('Verworfen.');render(true)},
+  trshow:b=>{const d=b.dataset.v;if(!okDate(d))return;UI.dropArm=null;trPrep(d);go('training')},
+  trdrop:b=>{const d=b.dataset.v;if(!okDate(d))return;if(UI.dropArm!==d){UI.dropArm=d;render(true);return}UI.dropArm=null;
+    for(const k of Object.keys(UI.draft))if(isSK(k)&&k.startsWith(d+'_'))delete UI.draft[k];for(const k of Object.keys(UI.swap))if(k.startsWith(d+'_'))delete UI.swap[k];delete UI.extra[d];if(UI.td===d)delete UI.draft.rad;toast('Ungespeicherte Einträge verworfen.');render(true)},
   wbopen:b=>{UI.wbWeek=b.dataset.v;go('fortschritt');setTimeout(()=>document.getElementById('wb')?.scrollIntoView({behavior:'smooth',block:'start'}),60)},
   wbseen:b=>{try{localStorage.setItem(WBK,b.dataset.v)}catch(e){}toast('Bericht abgehakt. Unter Fortschritt findest du ihn jederzeit.');render(true)},
   chdone:()=>{const d=UI.hd,c=dayCh(d),cur=S.days[d]?.ch||{};if(c.auto)return;setDay(d,{ch:{...cur,id:c.id,done:!cur.done}});if(cur.done)toast('Zurückgenommen');render(true)},
@@ -1200,7 +1249,7 @@ const A={
   topt:b=>{TOPT[b.dataset.v]=b.checked;try{localStorage.setItem(TOK,JSON.stringify(TOPT))}catch(e){}toast(b.dataset.v==='auto'?(b.checked?'Timer startet automatisch.':'Timer nur noch per Knopf.'):(b.checked?'Ton an.':'Ton aus.'))},
   tbeep:()=>{const o=TOPT.sound;TOPT.sound=true;beep();TOPT.sound=o},
   chkupd:()=>checkUpdate(true),
-  doupd:async()=>{const el=document.getElementById('upd');el.innerHTML='<span>Lade neue Version …</span>';try{const r=await navigator.serviceWorker?.getRegistration();await r?.update()}catch(e){}location.reload()},
+  doupd:async()=>{saveDraft();const el=document.getElementById('upd');el.innerHTML='<span>Lade neue Version …</span>';try{const r=await navigator.serviceWorker?.getRegistration();await r?.update()}catch(e){}location.reload()},
   login:async()=>{if(!FB)return;const em=document.getElementById('em').value.trim(),pw=document.getElementById('pw').value;try{await FB.au.signInWithEmailAndPassword(FB.auth,em,pw);toast('Angemeldet')}catch(e){aerr(e)}},
   register:async()=>{if(!FB)return;const em=document.getElementById('em').value.trim(),pw=document.getElementById('pw').value;try{await FB.au.createUserWithEmailAndPassword(FB.auth,em,pw);toast('Konto erstellt und angemeldet')}catch(e){aerr(e)}},
   reset:async()=>{if(!FB)return;const em=document.getElementById('em').value.trim();if(!em){toast('Bitte zuerst die E-Mail eintragen');return}try{await FB.au.sendPasswordResetEmail(FB.auth,em);toast('E-Mail zum Zurücksetzen verschickt')}catch(e){aerr(e)}},
@@ -1698,8 +1747,8 @@ document.addEventListener('change',e=>{LASTACT=Date.now();const t=e.target;if(t.
   else if(t.id==='up'&&ready()){setDay(UI.hd,{up:/^\d{2}:\d{2}$/.test(t.value)?t.value:null});render(true)}
   else if(t.id==='walk'&&ready()){const m=num(t.value),R=RANKS[game().r],need=dow(UI.hd)<=5?R.walk:R.we;if(m!=null&&(m<0||m>600)){toast('Bitte Minuten zwischen 0 und 600');return}setDay(UI.hd,{walk:m==null?null:Math.round(m)});if(m!=null)toast(m>=need?'Hunderunde erfüllt.':`Noch ${need-Math.round(m)} Minuten bis zur Pflicht.`);render(true)}
   else if(t.id==='push'&&ready()){const m=num(t.value),R=RANKS[game().r];if(m!=null&&(m<0||m>1000)){toast('Bitte eine Zahl zwischen 0 und 1000');return}setDay(UI.hd,{push:m==null?null:Math.round(m)});if(m!=null)toast(m>=R.push?`${Math.round(m)} Liegestütze. Pflicht erfüllt.`:`Noch ${R.push-Math.round(m)} Liegestütze bis zur Pflicht.`);render(true)}});
-document.addEventListener('input',e=>{const t=e.target;if(nutInput(t))return;if(t.dataset.k){const k=t.dataset.k,i=+t.dataset.i;const base=UI.draft[k]||(S.sets[k]?.sets||[]).map(s=>({...s}));while(base.length<=i)base.push({});base[i]={...base[i],[t.dataset.f]:t.value};UI.draft[k]=base}
-  else if(t.id==='radmin'||t.id==='radlvl')UI.draft.rad={...(UI.draft.rad||{}),[t.id==='radmin'?'min':'lvl']:t.value};
+document.addEventListener('input',e=>{const t=e.target;if(nutInput(t))return;if(t.dataset.k){const k=t.dataset.k,i=+t.dataset.i;const base=UI.draft[k]||(S.sets[k]?.sets||[]).map(s=>({...s}));while(base.length<=i)base.push({});base[i]={...base[i],[t.dataset.f]:t.value};UI.draft[k]=base;saveDraft()}
+  else if(t.id==='radmin'||t.id==='radlvl'){UI.draft.rad={...(UI.draft.rad||{}),[t.id==='radmin'?'min':'lvl']:t.value};saveDraft()}
   else if(t.id==='w')UI.draft.w=t.value;else if(['md','mw','mwa','mn','mc','ma'].includes(t.id)){const map={md:'d',mw:'w',mwa:'waist',mn:'neck',mc:'chest',ma:'arm'};UI.draft.m={...(UI.draft.m||{}),[map[t.id]]:t.value}}});
 const TABS=['start','essen','training','messen','fortschritt','rang','einstellungen'],ALIAS={heute:'start',verlauf:'fortschritt',ziele:'rang',ernaehrung:'essen'};
 const fromHash=()=>{let h=location.hash.slice(1);h=ALIAS[h]||h;if(TABS.includes(h))UI.tab=h};
@@ -1708,10 +1757,11 @@ if(!grabWatch()){try{const j=JSON.parse(sessionStorage.getItem(WSK)||'null');if(
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();instPrompt=e;if(UI.tab==='einstellungen')render()});
 addEventListener('online',()=>render());addEventListener('offline',()=>render());
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(()=>{});
-fromHash();render(true);initData();
+loadDraft();fromHash();render(true);initData();
 setInterval(()=>{if(UI.hd>today())UI.hd=today();if(UI.ed>today())UI.ed=today()},60000);
 setInterval(()=>{if(TM)tDraw()},250);tDraw();
 setTimeout(()=>checkUpdate(),3000);setInterval(()=>checkUpdate(),30*60000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){saveDraft();mirror(true)}else if(dayRoll())render(true)});addEventListener('pagehide',()=>{saveDraft();mirror(true)});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){checkUpdate();if(TM){tDraw();if(!TM?.done)wake(true)}}});
 }
 </script>
