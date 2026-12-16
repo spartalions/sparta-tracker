@@ -124,5 +124,8 @@ Datenschutz:
 | „E-Mail und Passwort sind in Firebase noch nicht aktiviert“ | Schritt 2.3 nachholen |
 | „Sync-Fehler: permission-denied“ | Schutzregel aus Schritt 2.5 fehlt oder wurde nicht veröffentlicht |
 | App zeigt alte Version | App schließen, mit Internet neu öffnen, notfalls kurz warten |
+| „Langsame Verbindung …“ (z. B. im Studio) | Einfach weiter eintragen. Die Einträge liegen auf dem Handy und gehen automatisch in die Cloud, sobald die Verbindung steht. |
+| „Training noch nicht gespeichert“ | Sätze sind eingetippt, aber „Einheit speichern“ fehlt noch. Die Eingaben bleiben auch nach dem Schließen der App erhalten. |
+| „Training auf diesem Gerät gefunden“ | Einträge, die eine ältere Version bei langsamer Verbindung nur auf dem Gerät gespeichert hat. „In die Cloud übernehmen“ holt sie zurück. |
 
 Sicherheitshalber kannst du ab und zu unter **Zahnrad → Daten sichern → Sicherung kopieren** eine Kopie deiner Daten machen und zum Beispiel in einer Notiz ablegen.
