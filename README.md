@@ -129,3 +129,13 @@ Datenschutz:
 | „Training auf diesem Gerät gefunden“ | Einträge, die eine ältere Version bei langsamer Verbindung nur auf dem Gerät gespeichert hat. „In die Cloud übernehmen“ holt sie zurück. |
 
 Sicherheitshalber kannst du ab und zu unter **Zahnrad → Daten sichern → Sicherung kopieren** eine Kopie deiner Daten machen und zum Beispiel in einer Notiz ablegen.
+
+## 60-Tage-Mission (21.12.2026 bis 18.2.2027)
+
+Schnellere Phase zum Fettabbau, Ziel etwa 1 kg pro Woche (Korridor 0,7–1,5 kg).
+
+- **Startseite:** Karte „60-Tage-Mission“ mit Tag X von 60, Tempo pro Woche, Prognose für den 18.2. und dem Tagescheck: gewogen, alles eingetragen, im Budget, Eiweiß 190 g, 10.000 Schritte, Montag bis Freitag Training. Ein Tag, an dem alles erfüllt ist, zählt als perfekter Tag.
+- **Budget:** Defizit 1.100 kcal pro Tag, aber nie unter 1.700 kcal. Apple-Watch-kcal werden in der Mission höchstens 10 % über der Formel angerechnet.
+- **Erhaltungstage:** Bis zu 4 Tage (z. B. Feiertage) ohne Defizit, zu planen auf der Startseite am jeweiligen Tag.
+- **Warnungen ab Tag 15:** zu schnell (über 1,5 kg pro Woche, dann 200 kcal mehr) oder zu langsam (Einträge prüfen).
+- **Claudes Wochenbericht** liest die Mission aus `daten.json` (`plan.mission60`, `stand.mission60`).

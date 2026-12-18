@@ -226,6 +226,9 @@ body.t-on main{padding-bottom:calc(190px + env(safe-area-inset-bottom))}body.t-o
 // ---------- Plan-Daten (aus Fitness- und Ernährungsplan) ----------
 const START={date:'2026-12-09',weight:96.5,waist:113,chest:110,arm:38,height:183};
 const KCAL_SESSION=400,KCAL_MINI=200,DIET_DEF=364,KCAL_KG=7700;
+// 60-Tage-Mission: schneller Fett verlieren vom 21.12.2026 bis 18.2.2027 (Ziel etwa 1 kg pro Woche, höchstens 1,5 kg)
+const M60={start:'2026-12-21',end:'2027-02-18',days:60,def:1100,floor:1700,prot:190,steps:10000,lo:.7,hi:1.5,erhMax:4,goal:[89.5,90.5]};
+const inM60=d=>d>=M60.start&&d<=M60.end;
 const PLAN={
 1:{t:'Oberkörper A',f:'Kraft',cardio:'danach 15 min locker Rad',ex:[
  {id:'bank',n:'Bankdrücken (Langhantel)',s:3,lo:5,hi:8,rir:'2',p:'2–3 min',k:'lh',m:'Brust'},
@@ -360,7 +363,7 @@ const exP=(e,s)=>{const p=phase(s);return{...e,s:p.sets?Math.min(p.sets,e.s):e.s
 const S={days:{},measures:{},sets:{},kost:{},berichte:{}};
 let MODE='loading',SYNC='init',FB=null,USER=null,unsub=[],pend=false,instPrompt=null,confirmDel=false;
 const LK='spartaner-tracker-v1',FBV='12.17.1';
-const APP_VERSION='20261216.2';
+const APP_VERSION='20261218.1';
 const UI={ed:today(),fq:'',fsel:null,fe:null,rz:null,rq:'',mls:null,mlu:null,extra:{},addOpen:false,addCustom:false,wbWeek:null,tab:'start',hd:today(),td:today(),tday:null,skipOpen:false,fb:[],draft:{},chartEx:'bank',swap:{},swapOpen:null,swapCustom:null,chartW:'steps'};
 function loadLocal(){try{const j=JSON.parse(localStorage.getItem(LK)||'{}');for(const k of['days','measures','sets','kost','berichte'])S[k]=j[k]||{}}catch(e){}}
 let LKC;function saveLocal(){LKC=undefined;try{localStorage.setItem(LK,JSON.stringify(S))}catch(e){}}
@@ -945,10 +948,59 @@ function vMorgen(d){const x=S.days[d]||{},isT=d===today(),R=RANKS[game().r],wd=d
   <div class="mg"><div class="f"><label for="up">Aufgestanden</label><span class="mi"><input type="time" id="up" value="${esc(up)}"${dis()}>${isT?`<button class="btn sm" data-act="upnow"${dis()}>Jetzt</button>`:''}</span><span class="small">${upTxt}</span></div>
   <div class="f"><label for="w">Gewicht</label><span class="mi"><input id="w" inputmode="decimal" enterkeyhint="done" placeholder="z. B. 96,2" value="${esc(UI.draft.w??(w!=null?n1(w):''))}"${dis()}><span>kg</span></span><span class="small">${wTxt?esc(wTxt):'Nach der Toilette, vor dem Essen'}</span></div></div>
   <div class="row"><button class="btn p" data-act="savew"${dis()}>${w!=null?'Gewicht ändern':'Gewicht speichern'}</button>${w!=null&&up?`<button class="btn" data-act="mornedit"${dis()}>Fertig</button>`:''}</div>${fbHtml()}</section>`}
+// ---------- 60-Tage-Mission ----------
+const erhDays=()=>Object.values(S.days).filter(x=>x&&x.erh&&inM60(x.date)).map(x=>x.date).sort();
+function m60StartW(){const r=avgRange(addD(M60.start,-3),addD(M60.start,3));if(r&&r.n>=2)return r.a;const p=weightPts().filter(x=>x[0]>=M60.start)[0];return p?p[1]:lastWAt(M60.start)}
+// Tempo: lineare Regression über die Wiegungen der letzten 21 Tage innerhalb der Mission
+function m60Pace(d){const p=weightPts().filter(x=>x[0]>=M60.start&&x[0]<=d&&x[0]>=addD(d,-20));if(p.length<5||diff(p[0][0],p[p.length-1][0])<9)return null;
+  const xs=p.map(x=>diff(M60.start,x[0])),ys=p.map(x=>x[1]),n=xs.length,mx=xs.reduce((a,b)=>a+b)/n,my=ys.reduce((a,b)=>a+b)/n;let sxy=0,sxx=0;
+  for(let i=0;i<n;i++){sxy+=(xs[i]-mx)*(ys[i]-my);sxx+=(xs[i]-mx)**2}const b=sxx?sxy/sxx:0;return{loss:-b*7,now:my+b*(diff(M60.start,d)-mx),n}}
+function m60Check(d){const x=S.days[d]||{},wd=dow(d),T=dayTot(x),erh=!!x.erh,log=dayLogged(x),eat=Math.round(T.k),st=stOf(d),steps=x.watch?.steps,bud=log?budOf(d):null;
+  const L=[{k:'w',l:'Gewogen',ok:typeof x.w==='number'?true:null,v:typeof x.w==='number'?`${n1(x.w)} kg`:''},
+    {k:'log',l:'Alles eingetragen',ok:log?true:null,v:log?`${dayFood(x).length} Einträge`:x.fx?'als unvollständig markiert':''},
+    {k:'bud',l:erh?'Erhaltungstag: satt, nicht voll':'Im Budget',ok:log?eat<=bud+100:null,v:log?`${fK(eat)} von ${fK(bud)} kcal`:''},
+    {k:'p',l:`Eiweiß ${M60.prot} g`,ok:log?T.p>=M60.prot-10:null,v:log?`${fK(T.p)} g`:''},
+    {k:'s',l:`${fK(M60.steps)} Schritte`,ok:typeof steps==='number'?steps>=M60.steps:null,v:typeof steps==='number'?fK(steps):''}];
+  if(wd<=5)L.push({k:'tr',l:'Training',ok:st==='done'||st==='mini'||st==='sick'?true:st?false:null,v:st==='done'?'erledigt':st==='mini'?'Mini-Einheit':st==='sick'?'krank, zählt nicht':st==='skip'?'ausgelassen':''});
+  if(d<today())for(const q of L)if(q.ok===null)q.ok=false;
+  return{L,perfect:L.every(q=>q.ok===true),erh}}
+function m60Stats(){const t=today(),end=t>M60.end?M60.end:addD(t,-1);let days=0,perfect=0,run=0;
+  for(let d=M60.start;d<=end;d=addD(d,1)){days++;if(m60Check(d).perfect){perfect++;run++}else run=0}
+  if(inM60(t)&&m60Check(t).perfect)run++;return{days,perfect,run}}
+function m60Export(){const t=today(),on=inM60(t),last=t>M60.end?M60.end:t;if(t<M60.start)return{aktiv:false,startIn:diff(t,M60.start)};
+  const pc=m60Pace(last),st=m60Stats(),tage=[];for(let d=M60.start;d<=last;d=addD(d,1)){const c=m60Check(d);tage.push({tag:d,perfekt:c.perfect,erhaltungstag:c.erh||undefined,verfehlt:c.L.filter(q=>q.ok===false).map(q=>q.l),offen:c.L.filter(q=>q.ok===null).map(q=>q.l)})}
+  return{aktiv:on,tag:Math.min(M60.days,diff(M60.start,last)+1),startGewichtKg:Math.round(m60StartW()*10)/10,tempoKgProWoche:pc?Math.round(pc.loss*100)/100:null,prognose18_2Kg:pc?Math.round((pc.now-pc.loss*diff(last,M60.end)/7)*10)/10:null,
+    perfekteTage:st.perfect,abgeschlosseneTage:st.days,serie:st.run,erhaltungstage:erhDays(),tage}}
+function vMissionEnd(){const sw=m60StartW(),r=avgRange(addD(M60.end,-6),M60.end),ew=r?r.a:lastWAt(M60.end),st=m60Stats(),wa=measPts('waist'),w0=wa.filter(p=>p[0]<=addD(M60.start,3)).pop(),w1=wa.filter(p=>p[0]<=M60.end).pop();
+  return`<section class="card m60"><p class="eyebrow">60-Tage-Mission beendet</p><h3 style="margin:2px 0 6px">${esc(n1(sw))} kg → ${esc(n1(ew))} kg (${esc(sg(ew-sw))} kg)</h3><p class="small" style="margin:0">${w0&&w1&&w1[0]>w0[0]?`Taille ${esc(n1(w0[1]))} → ${esc(n1(w1[1]))} cm. `:''}Perfekte Tage: ${st.perfect} von ${M60.days}. Ab jetzt gilt wieder dein normaler Plan mit etwa ${fK(PLAN_DEF)} kcal Defizit.</p></section>`}
+function vMission(d){const t=today();
+  if(t<M60.start){if(d!==t)return'';const n=diff(t,M60.start);return`<section class="card m60"><p class="eyebrow">60-Tage-Mission</p><h3 style="margin:2px 0 6px">${n===1?'Morgen geht es los':`Start in ${n} Tagen`}: Montag, 21.12.</h3><ul class="small" style="padding-left:18px;margin:0 0 8px;display:grid;gap:4px"><li>Defizit etwa ${fK(M60.def)} kcal pro Tag, Budget nie unter ${fK(M60.floor)} kcal. Die App rechnet es dir jeden Tag aus.</li><li>Eiweiß mindestens ${M60.prot} g, ${fK(M60.steps)} Schritte, Krafttraining schwer wie bisher, Rad locker bei 120–145 Puls.</li><li>Jeden Morgen wiegen und alles eintragen, auch an Feiertagen. Für Feiertage gibt es 4 geplante Erhaltungstage.</li><li>Ziel am 18.2.: ${n1(M60.goal[0])}–${n1(M60.goal[1])} kg, im Tempo von ${n1(M60.lo)}–${n1(M60.hi)} kg pro Woche.</li></ul><p class="small mut" style="margin:0">Wieg dich am Montag früh. Das ist dein Startgewicht.</p></section>`}
+  if(t>M60.end)return t<=addD(M60.end,14)&&d===t?vMissionEnd():'';
+  if(!inM60(d))return'';
+  const day=diff(M60.start,d)+1,left=diff(d,M60.end),C=m60Check(d),x=S.days[d]||{},pc=m60Pace(d),sw=m60StartW(),st=m60Stats(),isT=d===t,eU=erhDays().length,cw=curWeight(),nW=weightPts().filter(p=>p[0]>=M60.start&&p[0]<=d).length;
+  const dot=q=>`<i class="st ${q.ok===true?'ok':q.ok===false?'no':''}" role="img" aria-label="${q.ok===true?'erfüllt':q.ok===false?'verfehlt':'offen'}"></i>`;
+  let pace;
+  if(!pc)pace=`<p class="small mut" style="margin:8px 0 0">Tempo und Prognose erscheinen, sobald du über mindestens 10 Tage 5-mal gewogen hast (bisher ${nW}-mal).</p>`;
+  else{const L=pc.loss;let cls='',msg;
+    if(day<15)msg='Die ersten zwei Wochen schwankt die Waage durch Wasser, Glykogen und Kreatin. Bewertet wird das Tempo ab Tag 15.';
+    else if(L>M60.hi){cls='bad';msg='Zu schnell. Iss ab heute etwa 200 kcal mehr pro Tag, am besten Eiweiß und Gemüse mit etwas Kohlenhydraten. Sonst verlierst du Muskeln.'}
+    else if(L>=M60.lo){cls='good';msg='Im Zielkorridor. Genau so weiter.'}
+    else if(L>=.4){cls='warn';msg='Etwas zu langsam. Prüf, ob wirklich alles eingetragen ist: Öl, Getränke, Snacks, Wochenenden.'}
+    else{cls='bad';msg='Das Defizit greift nicht. Trag eine Woche lang lückenlos alles ein, dann sehen wir, wo es hängt.'}
+    const prog=pc.now-L*left/7;
+    pace=`<div class="kpis" style="margin:10px 0 8px"><div class="kpi"><b>${L>=0?'−':'+'}${esc(n1(Math.abs(L)))} kg</b><span>pro Woche (Ziel ${n1(M60.lo)}–${n1(M60.hi)})</span></div><div class="kpi"><b>${esc(n1(prog))} kg</b><span>Prognose 18.2. (Ziel ${n1(M60.goal[0])}–${n1(M60.goal[1])})</span></div></div><div class="fb ${cls}">${esc(msg)}</div>`}
+  let h=`<section class="card m60"><div class="row" style="justify-content:space-between;align-items:baseline"><div><p class="eyebrow" style="margin:0">60-Tage-Mission</p><h3 style="margin:2px 0 0">Tag ${day} von ${M60.days}</h3></div><span class="pill">${left?`noch ${left} ${left===1?'Tag':'Tage'}`:'letzter Tag'}</span></div>`;
+  h+=`<div class="bar" style="margin:8px 0 6px"><i style="width:${Math.round(day/M60.days*100)}%"></i></div><p class="small mut" style="margin:0">Start ${esc(n1(sw))} kg · jetzt Ø 7 Tage ${esc(n1(cw))} kg (${esc(sg(cw-sw))} kg) · Ziel 18.2.: ${n1(M60.goal[0])}–${n1(M60.goal[1])} kg</p>${pace}`;
+  h+=`<h3 style="margin:14px 0 4px">${isT?'Mission heute':'Mission an diesem Tag'}${C.erh?' <span class="pill">Erhaltungstag</span>':''}</h3><ul class="tb">${C.L.map(q=>`<li>${dot(q)}<span class="lb">${esc(q.l)}</span><span class="small mut">${esc(q.v||(q.ok===null?'offen':''))}</span></li>`).join('')}</ul>`;
+  h+=`<p class="small" style="margin:8px 0 0">${C.perfect?'<b>Perfekter Tag.</b> ':''}Perfekte Tage bisher: <b>${st.perfect} von ${st.days}</b>${st.run?` · Serie: <b>${st.run}</b>`:''}</p>`;
+  if(isT){if(x.erh)h+=`<div class="row" style="margin-top:10px"><button class="btn" data-act="m60erh" data-v="0"${dis()}>Erhaltungstag aufheben</button></div>`;
+    else if(eU<M60.erhMax)h+=`<details style="margin-top:8px"><summary>Feiertag? Erhaltungstag planen (noch ${M60.erhMax-eU} von ${M60.erhMax})</summary><p class="small" style="margin:6px 0 8px">Heute ohne Defizit: satt essen, aber keine Fressorgie. Wiegen und Eintragen gelten trotzdem.</p><button class="btn" data-act="m60erh" data-v="1"${dis()}>Heute ist ein Erhaltungstag</button></details>`;
+    else h+=`<p class="small mut" style="margin:8px 0 0">Alle ${M60.erhMax} Erhaltungstage sind verbraucht.</p>`}
+  return h+'</section>'}
 function vStart(){const d=UI.hd,t=today(),g=game(),mg=vMorgen(d);
-  let h=vRecover()+vTrPend()+vReportStart()+watchPend()+rankBanner(g)+(d===t?mg:'')+vWeekStart()+vKpis();
+  let h=vRecover()+vTrPend()+vReportStart()+watchPend()+rankBanner(g)+(d===t?mg+vMission(d):'')+vWeekStart()+vKpis();
   h+=`<div class="dayhd"><button class="btn" data-act="hd" data-v="-1" aria-label="Vortag">‹</button><div><h2>${d===t?'Heute':esc(fD(d))}</h2><span class="small mut">${d===t?esc(fD(d)):`<button class="btn sm" data-act="hdtoday" style="margin-top:4px">Zu heute</button>`}</span></div><button class="btn" data-act="hd" data-v="1" aria-label="Folgetag"${d>=t?' disabled':''}>›</button></div>`;
-  if(d!==t)h+=mg;
+  if(d!==t)h+=mg+vMission(d);
   h+=vChallenges(d)+vUnitCard(d);if(UI.skipOpen&&!stOf(d)&&unitFor(d)&&dow(d)<=5)h+=vSkip(d);
   h+=vEssenStart(d)+vTagesbefehl(d)+vWatchDay(d);if(d===t)h+=vFeldzug();
   return h}
@@ -1217,6 +1269,8 @@ const A={
     if(pendTr()[UI.hd]){trPrep(UI.hd);A.savetr();UI.fb=[]}
     setDay(UI.hd,{st:v,why:null});UI.skipOpen=false;toast(v==='done'?'Stark. Einheit eingetragen.':'Mini-Einheit zählt. Gewohnheit gehalten.');render(true)},
   skipopen:()=>{UI.skipOpen=true;render(true)},
+  m60erh:b=>{const d=today();if(!inM60(d)||!ready())return;const on=b.dataset.v==='1';if(on&&erhDays().length>=M60.erhMax){toast(`Alle ${M60.erhMax} Erhaltungstage sind verbraucht`);return}
+    setDay(d,{erh:on||null});toast(on?'Erhaltungstag geplant: heute ohne Defizit. Satt essen, nicht vollstopfen.':'Erhaltungstag aufgehoben');render(true)},
   trsave:b=>{const d=b.dataset.v;if(!okDate(d))return;UI.dropArm=null;UI.tab='training';if(location.hash!=='#training')history.replaceState(null,'','#training');trPrep(d);A.savetr();if(!pendTr()[d])toast('Einheit gespeichert.');setTimeout(()=>document.querySelector('[data-act=savetr]')?.scrollIntoView({block:'center'}),60)},
   rcvok:()=>{const R=recov();if(!R.length)return;const L=localCopy()||{},ds=new Set();
     for(const[k,v]of R){put('sets',k,v);ds.add(v.date)}
@@ -1335,7 +1389,8 @@ function fv(F){if(F.typ==='rez'||F.typ==='eigenrez'){const c=nc(),R=c.rv||(c.rv=
 const dayFood=x=>Array.isArray(x?.food)?x.food:[];
 function dayTot(x){const t={k:0,p:0,c:0,f:0,b:0,z:0};for(const e of dayFood(x))for(const k of NK)t[k]+=+e[k]||0;return t}
 const dayLogged=x=>dayFood(x).length>0&&!x.fx;
-const prof=()=>({age:AGE_DEF,prot:PROT_DEF,...(S.kost?.profil||{})});
+const profRaw=()=>({age:AGE_DEF,prot:PROT_DEF,...(S.kost?.profil||{})});
+const prof=()=>{const p=profRaw();if(inM60(today()))p.prot=Math.max(M60.prot,+p.prot||0);return p};
 const bmrOf=w=>Math.round(10*w+6.25*START.height-5*prof().age+5);
 // Verbrauch eines Tages: Grundumsatz (Mifflin-St Jeor) + Alltag (Faktor 1,3 bei Bürojob) + Sport nach MET-Werten.
 // Mit Apple-Watch-Wert: 1,1 × Grundumsatz (Verdauung) + gemessene aktive kcal. Heute zählen geplante Einheiten mit, bis sie eingetragen sind.
@@ -1345,16 +1400,19 @@ function burn(d,raw){const x=S.days[d]||{},w=lastWAt(d),B=bmrOf(w),net=(m,min)=>
   if(st==='done')L.push(['Krafttraining 60 min',net(MET.kraft,60),`${n1(MET.kraft)} MET`]);else if(st==='mini')L.push(['Mini-Einheit 30 min',net(MET.kraft,30),`${n1(MET.kraft)} MET`]);else if(plan)L.push(['Krafttraining 60 min (geplant)',net(MET.kraft,60),'plan']);
   if(x.rad?.min>0)L.push([`Rad ${x.rad.min} min`,net(MET.rad,x.rad.min),`${n1(MET.rad)} MET`]);else if(plan)L.push(['Rad 15 min (geplant)',net(MET.rad,15),'plan']);
   if(typeof x.walk==='number'&&x.walk>0)L.push([`Hunderunde ${x.walk} min`,net(MET.walk,x.walk),`${n1(MET.walk)} MET`]);else if(isT&&x.walk==null&&!x.joker){const m=wd<=5?R.walk:R.we;L.push([`Hunderunde ${m} min (geplant)`,net(MET.walk,m),'plan'])}
-  const model=L.reduce((a,l)=>a+l[1],0);let tot=model,src='Modell';const wk=x.watch?.kcal;
-  if(typeof wk==='number'&&wk>0){const at=x.watch.at?new Date(x.watch.at):null,full=!!at&&(iso(at)>d||at.getHours()>=20),wt=Math.round(B*1.1+wk);if(full||wt>model){tot=wt;src=full?'Watch':'Watch bisher'}}
-  const k=raw?1:calib().k;return{B,L,model,tot,src,wk,k,need:Math.round(tot*k),plan:L.some(l=>l[2]==='plan')}}
-const budgetOf=d=>burn(d).need-PLAN_DEF;
+  const model=L.reduce((a,l)=>a+l[1],0);let tot=model,src='Modell',cap=false;const wk=x.watch?.kcal;
+  if(typeof wk==='number'&&wk>0){const at=x.watch.at?new Date(x.watch.at):null,full=!!at&&(iso(at)>d||at.getHours()>=20);let wt=Math.round(B*1.1+wk);if(inM60(d)&&wt>model*1.1){wt=Math.round(model*1.1);cap=true}if(full||wt>model){tot=wt;src=full?'Watch':'Watch bisher'}}
+  const k=raw?1:calib().k;return{B,L,model,tot,src,wk,k,cap,need:Math.round(tot*k),plan:L.some(l=>l[2]==='plan')}}
+function budOf(d,b){b=b||burn(d);if(!inM60(d))return b.need-PLAN_DEF;if(S.days[d]?.erh)return b.need;return Math.max(M60.floor,b.need-M60.def)}
+const budgetOf=d=>budOf(d);
+// Gewichtsveränderung pro Tag als Ausgleichsgerade über alle Wiegungen im Zeitraum (ohne die Verzögerung des geglätteten Trends).
+function wSlope(a,b){const p=weightPts().filter(x=>x[0]>=a&&x[0]<=b);if(p.length<2)return 0;const xs=p.map(x=>diff(a,x[0])),ys=p.map(x=>x[1]),n=p.length,mx=xs.reduce((u,v)=>u+v)/n,my=ys.reduce((u,v)=>u+v)/n;let sxy=0,sxx=0;for(let i=0;i<n;i++){sxy+=(xs[i]-mx)*(ys[i]-my);sxx+=(xs[i]-mx)**2}return sxx?sxy/sxx:0}
 // Kalibrierung: aus Gegessenem und Gewichtstrend der letzten bis zu 28 Tage den echten Verbrauch berechnen (7.700 kcal je kg).
 function calib(){const c=nc();if(c.cal)return c.cal;const end=addD(today(),-1),ds=[];let first=null;
   for(let d=addD(end,-27);d<=end;d=addD(d,1)){if(d<START.date)continue;const x=S.days[d];if(x&&dayLogged(x)&&dayTot(x).k>=600){ds.push(d);if(!first)first=d}}
   let r={k:1,n:ds.length,ok:false};
   if(ds.length>=14&&diff(first,end)>=13){const span=diff(first,end)+1,wp=weightPts().filter(p=>p[0]>=first&&p[0]<=end).length;
-    if(wp>=6){const eat=ds.reduce((a,d)=>a+dayTot(S.days[d]).k,0)/ds.length,dW=trendAt(end)-trendAt(addD(first,-1)),real=eat-dW*KCAL_KG/span,mod=ds.reduce((a,d)=>a+burn(d,true).tot,0)/ds.length,q=real/mod;
+    if(wp>=6){const eat=ds.reduce((a,d)=>a+dayTot(S.days[d]).k,0)/ds.length,dW=wSlope(first,end)*span,real=eat-dW*KCAL_KG/span,mod=ds.reduce((a,d)=>a+burn(d,true).tot,0)/ds.length,q=real/mod;
       r={k:Math.max(.8,Math.min(1.2,q)),q,n:ds.length,ok:true,real:Math.round(real),mod:Math.round(mod),eat:Math.round(eat),dW,span,first}}else r.wp=wp}
   return c.cal=r}
 // Fasten über Nacht: von der letzten Mahlzeit (oder dem Stempel "Küche zu") bis zur ersten Mahlzeit am nächsten Tag.
@@ -1409,19 +1467,19 @@ function nutMilestones(){const s=nutStats(),cal=calib();
 
 // ---------- Ernährung: Ansichten ----------
 function macroRow(l,v,goal,u,note){return`<div><div class="hrow" style="margin:0 0 3px"><span>${l}</span><span class="small mut">${goal?`${fK(v)} von ${fK(goal)} ${u}`:`${fK(v)} ${u}`}${note?` · ${note}`:''}</span></div>${goal?`<div class="bar"><i style="width:${Math.min(100,v/goal*100)}%"></i></div>`:''}</div>`}
-function vBudget(d){const x=S.days[d]||{},b=burn(d),bud=b.need-PLAN_DEF,T=dayTot(x),eat=Math.round(T.k),rest=bud-eat,P=prof(),isT=d===today(),hr=new Date().getHours(),n=dayFood(x).length,def=b.need-eat;
+function vBudget(d){const x=S.days[d]||{},b=burn(d),bud=budOf(d,b),pd=b.need-bud,m60=inM60(d),T=dayTot(x),eat=Math.round(T.k),rest=bud-eat,P=prof(),isT=d===today(),hr=new Date().getHours(),n=dayFood(x).length,def=b.need-eat;
   let msg='',cls='';
   if(!n)msg=isT?'Noch nichts eingetragen. Unten eintragen, die App rechnet mit.':'An diesem Tag ist nichts eingetragen.';
-  else if(rest>=0){if((isT&&hr>=19||!isT)&&rest>500){cls='warn';msg=`${fK(rest)} kcal unter dem Budget. Das Defizit wäre ${fK(def)} statt ${PLAN_DEF} kcal: zu groß, das kostet Muskeln und hält nicht lange.${isT?' Iss noch etwas mit Eiweiß.':''}`}
+  else if(rest>=0){if((isT&&hr>=19||!isT)&&rest>500){cls='warn';msg=`${fK(rest)} kcal unter dem Budget. Das Defizit wäre ${fK(def)} statt ${fK(pd)} kcal: zu groß, das kostet Muskeln und hält nicht lange.${isT?' Iss noch etwas mit Eiweiß.':''}`}
     else{cls='good';msg=isT?`Du darfst noch ${fK(rest)} kcal essen${P.prot-T.p>20?`, am besten mit ${Math.round(P.prot-T.p)} g Eiweiß`:''}.`:`Im Budget. Defizit an dem Tag: ${fK(def)} kcal.`}}
   else if(rest>-150){cls='good';msg=isT?'Budget erreicht. Für heute ist Schluss.':'Genau im Budget.'}
-  else{cls='bad';msg=`${fK(-rest)} kcal über dem Budget. ${def>0?`Defizit ${isT?'heute':'an dem Tag'} nur ${fK(def)} statt ${PLAN_DEF} kcal.`:`${isT?'Heute':'An dem Tag'} ${fK(-def)} kcal Überschuss.`}`}
-  let h=`<section class="card"><p class="eyebrow mut">Tagesbudget${b.plan?' · inkl. geplanter Bewegung':''}</p><div class="hrow" style="margin:4px 0 6px;align-items:flex-end"><span><b class="big2">${fK(Math.abs(rest))}</b> ${rest>=0?'kcal übrig':'kcal drüber'}</span><span class="small mut" style="text-align:right">${fK(eat)} von ${fK(bud)} kcal<br>gegessen</span></div>`;
+  else{cls='bad';msg=`${fK(-rest)} kcal über dem Budget. ${def>0?`Defizit ${isT?'heute':'an dem Tag'} nur ${fK(def)} statt ${fK(pd)} kcal.`:`${isT?'Heute':'An dem Tag'} ${fK(-def)} kcal Überschuss.`}`}
+  let h=`<section class="card"><p class="eyebrow mut">Tagesbudget${m60?(x.erh?' · Erhaltungstag':' · 60-Tage-Mission'):''}${b.plan?' · inkl. geplanter Bewegung':''}</p><div class="hrow" style="margin:4px 0 6px;align-items:flex-end"><span><b class="big2">${fK(Math.abs(rest))}</b> ${rest>=0?'kcal übrig':'kcal drüber'}</span><span class="small mut" style="text-align:right">${fK(eat)} von ${fK(bud)} kcal<br>gegessen</span></div>`;
   h+=`<div class="bar"><i style="width:${bud>0?Math.min(100,eat/bud*100):0}%;${rest<-150?'background:var(--red)':''}"></i></div>`;
   h+=`<div class="mac">${macroRow('Eiweiß',T.p,P.prot,'g')}${macroRow('Ballaststoffe',T.b,FIB_MIN,'g')}${macroRow('Fett',T.f,0,'g',T.f<FAT_MIN&&n?`mind. ${FAT_MIN} g`:'')}${macroRow('Kohlenhydrate',T.c,0,'g',`davon Zucker ${fK(T.z)} g`)}</div>`;
   if(msg)h+=`<div class="fb ${cls}">${esc(msg)}</div>`;
   const rows=b.L.map(l=>`<tr><td>${esc(l[0])}${l[2]&&l[2]!=='plan'?`<br><span class="small mut">${esc(l[2])}</span>`:''}</td><td class="n">${fK(l[1])}</td></tr>`).join('');
-  h+=`<details><summary>So rechnet die App</summary><table><tbody>${rows}<tr><td><b>Verbrauch ${b.src==='Modell'?'nach Formel':'mit Apple Watch'}</b>${b.src!=='Modell'?`<br><span class="small mut">${b.src==='Watch'?'Tageswert':'bisheriger Wert, höher als die Formel'}: 1,1 × Grundumsatz + ${fK(b.wk)} aktive kcal</span>`:''}</td><td class="n"><b>${fK(b.tot)}</b></td></tr>${b.k!==1?`<tr><td>Kalibriert auf deinen echten Verbrauch (× ${b.k.toFixed(2).replace('.',',')})</td><td class="n">${fK(b.need)}</td></tr>`:''}<tr><td>Plan-Defizit (≈ ${n1(PLAN_DEF*7/KCAL_KG)} kg pro Woche)</td><td class="n">− ${PLAN_DEF}</td></tr><tr><td><b>Budget</b></td><td class="n"><b>${fK(bud)}</b></td></tr></tbody></table>
+  h+=`<details><summary>So rechnet die App</summary><table><tbody>${rows}<tr><td><b>Verbrauch ${b.src==='Modell'?'nach Formel':'mit Apple Watch'}</b>${b.src!=='Modell'?`<br><span class="small mut">${b.src==='Watch'?'Tageswert':'bisheriger Wert, höher als die Formel'}: 1,1 × Grundumsatz + ${fK(b.wk)} aktive kcal</span>`:''}</td><td class="n"><b>${fK(b.tot)}</b></td></tr>${b.cap?`<tr><td colspan="2" class="small mut">Apple-Watch-Wert in der 60-Tage-Mission auf höchstens 10 % über der Formel begrenzt, weil Uhren den Verbrauch oft zu hoch schätzen.</td></tr>`:''}${b.k!==1?`<tr><td>Kalibriert auf deinen echten Verbrauch (× ${b.k.toFixed(2).replace('.',',')})</td><td class="n">${fK(b.need)}</td></tr>`:''}<tr><td>${m60?(x.erh?'Geplanter Erhaltungstag (60-Tage-Mission): kein Defizit':`60-Tage-Mission: Defizit (≈ ${n1(pd*7/KCAL_KG)} kg pro Woche)${pd<M60.def?`, Budget nicht unter ${fK(M60.floor)} kcal`:''}`):`Plan-Defizit (≈ ${n1(PLAN_DEF*7/KCAL_KG)} kg pro Woche)`}</td><td class="n">− ${fK(pd)}</td></tr><tr><td><b>Budget</b></td><td class="n"><b>${fK(bud)}</b></td></tr></tbody></table>
   <p class="small mut">Lebensmittel: Laborwerte der USDA-Datenbank pro 100 g, keine Schätzung. Der Verbrauch dagegen ist immer eine Rechnung: Grundumsatz nach Mifflin-St Jeor (etwa ±10 %), Sport nach MET-Werten aus dem Compendium of Physical Activities, mit Apple Watch deren aktive kcal. Plan-Defizit aus deinem Plan: ${DIET_DEF} kcal über die Ernährung plus 5 Einheiten × ${KCAL_SESSION} kcal pro Woche. ${calibTxt()}</p></details>`;
   return h+'</section>'}
 function calibTxt(){const c=calib();if(c.ok)return`Kalibriert mit ${c.n} eingetragenen Tagen: Ø ${fK(c.eat)} kcal gegessen, Gewichtstrend ${sg(c.dW)} kg in ${c.span} Tagen. Echter Verbrauch ≈ ${fK(c.real)} kcal, Formel ${fK(c.mod)} kcal.${Math.abs(c.q-c.k)>.001?' Die Abweichung ist auf ±20 % begrenzt.':''}`;
@@ -1539,7 +1597,7 @@ function vEssenStart(d){const x=S.days[d]||{},T=dayTot(x),bud=budgetOf(d),rest=b
   return`<section class="card"><div class="row" style="justify-content:space-between;align-items:baseline"><h3 style="margin:0">Essen</h3><span class="small mut">Budget ${fK(bud)} kcal</span></div>
   <div class="hrow" style="align-items:flex-end"><span><b class="big2" style="font-size:34px">${fK(Math.abs(rest))}</b> ${rest>=0?'kcal übrig':'kcal drüber'}</span><span class="small mut">Eiweiß ${fK(T.p)} von ${P.prot} g</span></div><div class="bar"><i style="width:${bud>0?Math.min(100,T.k/bud*100):0}%;${rest<-150?'background:var(--red)':''}"></i></div>
   <div class="row" style="margin-top:10px"><button class="btn p" data-act="edgo" data-v="${esc(d)}">${n?'Essen eintragen':'Erste Mahlzeit eintragen'}</button>${isT&&!x.kz?`<button class="btn" data-act="kz"${dis()}>Küche zu</button>`:x.kz?`<span class="pill">Küche zu ${esc(x.kz)}</span>`:''}</div></section>`}
-function vNutSet(){const P=prof();return`<section class="card"><h3>Ernährung</h3><p class="small mut" style="margin:0 0 8px">Für den Grundumsatz zählen Alter, Größe (${START.height} cm) und dein aktuelles Gewicht. Eiweißziel aus deinem Ernährungsplan: 160 g.</p><div class="grid2"><label class="f">Alter<input id="pa" inputmode="numeric" value="${esc(P.age)}"${dis()}></label><label class="f">Eiweißziel pro Tag, g<input id="pp" inputmode="numeric" value="${esc(P.prot)}"${dis()}></label></div></section>`}
+function vNutSet(){const P=profRaw();return`<section class="card"><h3>Ernährung</h3><p class="small mut" style="margin:0 0 8px">Für den Grundumsatz zählen Alter, Größe (${START.height} cm) und dein aktuelles Gewicht. Eiweißziel aus deinem Ernährungsplan: 160 g.${inM60(today())?` Während der 60-Tage-Mission gilt mindestens ${M60.prot} g.`:''}</p><div class="grid2"><label class="f">Alter<input id="pa" inputmode="numeric" value="${esc(P.age)}"${dis()}></label><label class="f">Eiweißziel pro Tag, g<input id="pp" inputmode="numeric" value="${esc(P.prot)}"${dis()}></label></div></section>`}
 function sortFood(L){return L.map((e,i)=>[e,i]).sort((a,b)=>(a[0].t||'').localeCompare(b[0].t||'')||a[1]-b[1]).map(x=>x[0])}
 function openPick(id,edit){const d=UI.ed;UI.mls=null;UI.mlu=null;if(edit!=null){const e=dayFood(S.days[d])[edit];if(!e)return;const F=food(e.i),ui=F?F.u.findIndex(u=>u[0]===e.u):-1;UI.fsel={id:e.i,edit,u:ui,n:ui>=0?Math.round(e.g/F.u[ui][1]*10)/10:e.g,m:e.m||mealOf(e.t),t:e.t||MEALT[e.m]||'12:00'}}
   else{const F=food(id);if(!F)return;const df=pickDefaults(F),t=d===today()?nowHM():MEALT[mealOf(nowHM())];UI.fsel={id,u:df.u,n:df.n,m:mealOf(t),t}}
@@ -1631,7 +1689,7 @@ function nutChange(t){if(t.id==='mlm'&&UI.mlu){UI.mlu.m=t.value;return true}if(t
   if(t.id==='fm'&&UI.fsel){UI.fsel.m=t.value;return true}
   if(t.id==='ft'&&UI.fsel){UI.fsel.t=t.value;if(UI.fsel.edit==null&&t.value)UI.fsel.m=mealOf(t.value);render(true);return true}
   if(t.id==='kz'&&ready()){const v=/^\d{2}:\d{2}$/.test(t.value)?t.value:null,d=UI.tab==='essen'?UI.ed:today();setDay(d,v?{kz:v,h:{kitchen:true}}:{kz:null});if(v)toast(`Küche zu um ${v} gespeichert`);render(true);return true}
-  if((t.id==='pa'||t.id==='pp')&&ready()){const v=num(t.value),P=prof();if(t.id==='pa'&&(v==null||v<14||v>100)){toast('Bitte ein Alter zwischen 14 und 100');render(true);return true}if(t.id==='pp'&&(v==null||v<40||v>400)){toast('Bitte ein Eiweißziel zwischen 40 und 400 g');render(true);return true}
+  if((t.id==='pa'||t.id==='pp')&&ready()){const v=num(t.value),P=profRaw();if(t.id==='pa'&&(v==null||v<14||v>100)){toast('Bitte ein Alter zwischen 14 und 100');render(true);return true}if(t.id==='pp'&&(v==null||v<40||v>400)){toast('Bitte ein Eiweißziel zwischen 40 und 400 g');render(true);return true}
     put('kost','profil',{typ:'profil',age:t.id==='pa'?Math.round(v):P.age,prot:t.id==='pp'?Math.round(v):P.prot});toast('Gespeichert');render(true);return true}
   return false}
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='w'&&ready()){e.preventDefault();A.savew()}else if(e.key==='Enter'&&e.target.id==='fn'&&UI.fsel){e.preventDefault();(UI.fsel.edit!=null?A.fsave:A.fadd)()}else if(e.key==='Escape'&&UI.tab==='essen'&&(UI.fsel||UI.fe||UI.rz||UI.mls||UI.mlu)&&!CLON){UI.fsel=null;UI.fe=null;UI.rz=null;UI.mls=null;UI.mlu=null;render(true)}});
@@ -1655,17 +1713,19 @@ function exportData(){const g=game(),R=RANKS[g.r],P=R.pr,t=today(),mons=[];for(l
   const ex=new Set(Object.values(S.sets).map(x=>x.ex));
   return{format:'spartaner-daten',version:1,app:APP_VERSION,exportiert:new Date().toISOString(),heute:t,zeitzone:'Europe/Berlin',
     hinweise:{
-      days:'Ein Eintrag je Datum (JJJJ-MM-TT). w = Morgengewicht kg; walk = Hunderunde in Minuten, wt = Art der Runde, joker = Gassi-Joker genutzt; push = Liegestütze des Tages; up = Aufstehzeit HH:MM; st = Training (done = Einheit, mini = Mini-Einheit, skip = ausgelassen, sick = krank); unit = gewählte Trainingseinheit; rad = {min, lvl} Radfahren nach dem Training; h = abgehakte Gewohnheiten (Schlüssel siehe plan.gewohnheiten); test = Prüfungstests {p1 = Liegestütze am Stück, p3 = in 3 Sätzen, pull = Klimmzüge}; watch = Apple-Watch-Werte {steps, hr, rhr, min, kcal, at}; food = gegessene Lebensmittel {n Name, g Gramm, k kcal, p Eiweiß, c Kohlenhydrate, f Fett, b Ballaststoffe, z Zucker, t Uhrzeit, m Mahlzeit F/M/S/A}; fx = Essen nicht vollständig eingetragen; kz = Küche zu (Uhrzeit); ch, wch = Tages- und Wochen-Challenge.',
+      days:'Ein Eintrag je Datum (JJJJ-MM-TT). w = Morgengewicht kg; walk = Hunderunde in Minuten, wt = Art der Runde, joker = Gassi-Joker genutzt; push = Liegestütze des Tages; up = Aufstehzeit HH:MM; st = Training (done = Einheit, mini = Mini-Einheit, skip = ausgelassen, sick = krank); unit = gewählte Trainingseinheit; rad = {min, lvl} Radfahren nach dem Training; h = abgehakte Gewohnheiten (Schlüssel siehe plan.gewohnheiten); test = Prüfungstests {p1 = Liegestütze am Stück, p3 = in 3 Sätzen, pull = Klimmzüge}; watch = Apple-Watch-Werte {steps, hr, rhr, min, kcal, at}; food = gegessene Lebensmittel {n Name, g Gramm, k kcal, p Eiweiß, c Kohlenhydrate, f Fett, b Ballaststoffe, z Zucker, t Uhrzeit, m Mahlzeit F/M/S/A}; fx = Essen nicht vollständig eingetragen; kz = Küche zu (Uhrzeit); ch, wch = Tages- und Wochen-Challenge; erh = geplanter Erhaltungstag der 60-Tage-Mission (Budget ohne Defizit).',
       measures:'Maße je Datum in cm: waist Taille, chest Brust, arm Oberarm, neck Hals.',
       sets:'Trainingssätze je Datum und Übung: ex = Übungs-ID (Namen in plan.uebungen), day = Einheit, sets = [{kg, r Wiederholungen, …}], extra = Zusatzübung, for = getauschte Plan-Übung. Klimmzüge: nur kg 0 oder leer ist ein freier Klimmzug; negative kg = Maschinenhilfe, positive kg = Latzug oder Hilfe, beides zählt nicht als freier Klimmzug.',
       kost:'Eigene Lebensmittel, Rezepte, gespeicherte Mahlzeiten und Ernährungsprofil.',
       stand:'Von der App berechnet zum Zeitpunkt des Exports.',
       wochen:'Von der App berechnete Wochenauswertung der letzten Wochen (Montag als Schlüssel), inkl. Ernährung (nut) gegen das Kalorien-Budget.'},
     plan:{start:START,trainingstage:'Montag bis Freitag morgens, 60 min Kraft plus Rad',dietDefizitKcal:DIET_DEF,kcalProEinheit:KCAL_SESSION,planDefizitKcalProTag:PLAN_DEF,eiweissZielG:prof().prot,zielGewichtKg:85,
+      mission60:{start:M60.start,ende:M60.end,tage:M60.days,defizitKcalProTag:M60.def,budgetUntergrenzeKcal:M60.floor,eiweissZielG:M60.prot,schritteZiel:M60.steps,tempoKorridorKgProWoche:[M60.lo,M60.hi],zielGewichtKg:M60.goal,erhaltungstageMax:M60.erhMax,
+        regeln:'Tempo ab Tag 15 bewerten: über 1,5 kg pro Woche etwa 200 kcal mehr essen; unter 0,7 kg Einträge prüfen. Perfekter Tag: gewogen, alles eingetragen, im Budget (höchstens 100 kcal drüber), Eiweiß mindestens 180 g, 10.000 Schritte, Montag bis Freitag Training. Erhaltungstag: Budget ohne Defizit. Rad locker bei 120 bis 145 Puls.'},
       raenge:RANKS.slice(1).map((r,i)=>({nr:i+1,name:r.n,pflichten:{hunderundeWerktagMin:r.walk,hunderundeWochenendeMin:r.we,liegestuetze:r.push,aufstehenBis:r.up,gewohnheiten:r.habs.map(k=>HABN[k]),toleranzVerstoesse:r.tol,jokerProWoche:r.joker},
         befoerderung:r.pr?{dienstTage:r.pr.d,serie:r.pr.s,pruefungen:r.pr.t.map(id=>TESTS[id].l)}:null})),
       gewohnheiten:HABN,uebungen:Object.fromEntries([...ex].map(id=>[id,exName(id)]))},
-    stand:{rang:g.r,rangName:R.n,dienstTage:g.dienst,serie:g.streak,verstosspunkte14Tage:g.pts,sterne:g.stars,wochensiege:g.wins,hoechsterRang:g.maxR,
+    stand:{mission60:m60Export(),rang:g.r,rangName:R.n,dienstTage:g.dienst,serie:g.streak,verstosspunkte14Tage:g.pts,sterne:g.stars,wochensiege:g.wins,hoechsterRang:g.maxR,
       naechsteBefoerderung:P?{dienstTageNoetig:P.d,serieNoetig:P.s,pruefungen:P.t.map(id=>({id,name:TESTS[id].l,bestanden:tOk(id,t),stand:tVal(id,t)}))}:null},
     protokoll:g.log.filter(l=>diff(l.d,t)<=70).map(l=>({tag:l.d,ergebnis:l.t,verfehlt:l.miss,rang:l.r})),
     wochen:mons.map(m=>{let w=null;try{w=JSON.parse(JSON.stringify(weekReport(m)))}catch(e){}return{montag:m,auswertung:w}}),
